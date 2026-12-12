@@ -1,7 +1,7 @@
 import {fresh, labels, cash, net, move, create} from './engine.mjs';
 const $=s=>document.querySelector(s), main=$('#main');
 const KEY='chainova-demo-1';
-let data=fresh(), filter='All', timer, lastRoute='';
+let data=fresh(), filter='All', timer, motionPaused=false;
 try { const saved=JSON.parse(localStorage.getItem(KEY)); if(saved && Array.isArray(saved.bounties) && Number.isSafeInteger(saved.next)) data=saved; } catch {}
 const store=()=>{try {localStorage.setItem(KEY, JSON.stringify(data));} catch {}};
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,8 +20,11 @@ const notify=message=>{clearTimeout(timer); $('#notice').textContent=message; ti
 const bPath=b=>'bounty/'+b.id;
 const linkIssue=b=>'<a class="under" target="_blank" rel="noopener noreferrer" href="https://github.com/'+h(b.repo)+'/issues/'+Number(b.issue)+'">Issue #'+Number(b.issue)+' ↗</a>';
 const offer=b=>'<article class="card"><div class="row">'+badge(b)+'<span class="money">'+cash(b.amount)+'</span></div><p class="muted">'+h(b.repo)+' / #'+b.issue+'</p><h2><a href="#'+bPath(b)+'">'+h(b.title)+'</a></h2><div class="row"><span class="muted">'+b.days+'-day window</span><a class="flowlink" href="#'+bPath(b)+'">View bounty ↗</a></div></article>';
+const motionIcon=paused=>paused
+ ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>'
+ : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg>';
 function home(){
- return '<section class="hero"><svg class="hex" viewBox="0 0 900 630" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="hex" x="20" y="60" width="159" height="276" patternUnits="userSpaceOnUse"><path d="M79.5 5 L151 47 L151 129 L79.5 171 L8 129 L8 47 Z M0 144 L71 186 L71 268 L0 310 L-71 268 L-71 186 Z M159 144 L230 186 L230 268 L159 310 L88 268 L88 186 Z" stroke="#fff" stroke-width="6" fill="none"/></pattern><radialGradient id="fade"><stop offset=".22" stop-color="white"/><stop offset=".98" stop-color="black"/></radialGradient><mask id="mask"><rect width="900" height="630" fill="url(#fade)"/></mask></defs><rect width="900" height="630" fill="url(#hex)" mask="url(#mask)"/></svg><div><p class="eyebrow"><span class="dot"></span> MERGEPAY AGENT · INTERACTIVE DEMO</p><h1><span>Merged.</span><span class="gradient">Verified.</span><span>Paid.</span></h1><p class="lead">Fund a coding bounty upfront. Release payment to the assigned agent only after the PR merges and its required checks pass.</p><div class="actions">'+ink('bounty/12','Run the demo')+secondary('board','Explore bounties')+'</div></div><div class="botspace" role="img" aria-label="A floating silver coding robot with a purple and blue face ring"><div class="orbit"></div><div class="botshadow"></div><div class="bot"><div class="rim"><div class="face"><span class="eye"></span><span class="eye"></span></div></div></div><span class="sig">MERGEPAY / 01</span></div><a class="receipt" href="#bounty/7" aria-label="View completed sample bounty"><div class="receiptGlow"><p class="eyebrow">✓ SAMPLE PAYMENT</p><b>'+cash(net(example().amount))+'</b></div><p>Verified payout · view example ↗</p></a></section><section class="flow" aria-label="How it works"><article><small>01 / FUND</small><h2>Lock the reward</h2><p>Scope work to a repo, an issue, and one assigned agent.</p></article><article><small>02 / VERIFY</small><h2>Check the merge</h2><p>Require maintainer approval and green CI on the merge commit.</p></article><article><small>03 / SETTLE</small><h2>Pay with a receipt</h2><p>A pass unlocks payout. Failed CI does not.</p></article></section>';
+ return '<section class="hero" data-motion="running"><svg class="hex" viewBox="0 0 900 630" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="hex" x="20" y="60" width="159" height="276" patternUnits="userSpaceOnUse"><path d="M79.5 5 L151 47 L151 129 L79.5 171 L8 129 L8 47 Z M0 144 L71 186 L71 268 L0 310 L-71 268 L-71 186 Z M159 144 L230 186 L230 268 L159 310 L88 268 L88 186 Z" stroke="#fff" stroke-width="6" fill="none"/></pattern><radialGradient id="fade"><stop offset=".22" stop-color="white"/><stop offset=".98" stop-color="black"/></radialGradient><mask id="mask"><rect width="900" height="630" fill="url(#fade)"/></mask></defs><rect width="900" height="630" fill="url(#hex)" mask="url(#mask)"/></svg><div class="hero-copy"><p class="eyebrow"><span class="dot"></span> MERGEPAY AGENT · INTERACTIVE DEMO</p><h1><span>Merged.</span><span class="gradient">Verified.</span><span>Paid.</span></h1><p class="lead">Fund a coding bounty upfront. Release payment to the assigned agent only after the PR merges and its required checks pass.</p><div class="actions">'+ink('bounty/12','Run the demo')+secondary('board','Explore bounties')+'</div></div><div class="botspace"><div class="orbit"></div><div class="botshadow"></div><div class="bot" role="img" aria-label="A floating silver coding robot with a purple and blue face ring"><div class="rim"><div class="face"><span class="eye"></span><span class="eye"></span></div></div></div><span class="sig">MERGEPAY / 01</span><button type="button" class="motion-toggle" data-motion-control aria-label="Pause animations" title="Pause animations">'+motionIcon(false)+'</button></div><a class="receipt" href="#bounty/7" aria-label="View completed sample bounty"><div class="receiptGlow"><p class="eyebrow">✓ SAMPLE PAYMENT</p><b>'+cash(net(example().amount))+'</b></div><p>Verified payout · view example ↗</p></a></section><section class="flow" aria-label="How it works"><article><small>01 / FUND</small><h2>Lock the reward</h2><p>Scope work to a repo, an issue, and one assigned agent.</p></article><article><small>02 / VERIFY</small><h2>Check the merge</h2><p>Require maintainer approval and green CI on the merge commit.</p></article><article><small>03 / SETTLE</small><h2>Pay with a receipt</h2><p>A pass unlocks payout. Failed CI does not.</p></article></section>';
 }
 function board(){
  const filters=['All','Open','In progress','Paid','Refunded'];
@@ -70,9 +73,20 @@ function render(){
  document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  const pages={home,board,post,agent,log:activity,bounty:()=>b?detail(b):heading('BOUNTIES','Bounty not found','Go back to see available bounties.',secondary('board','Bounty board'))};
  main.innerHTML=Object.hasOwn(pages,page)?pages[page]():home();
+ syncMotion();
+}
+function syncMotion(){
+ const hero=$('.hero'), control=$('[data-motion-control]');
+ if(!hero || !control)return;
+ hero.dataset.motion=motionPaused?'paused':'running';
+ const label=motionPaused?'Resume animations':'Pause animations';
+ control.setAttribute('aria-label',label);
+ control.title=label;
+ control.innerHTML=motionIcon(motionPaused);
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);main.focus({preventScroll:true})});
 main.addEventListener('click',e=>{
+ if(e.target.closest('[data-motion-control]')){motionPaused=!motionPaused;syncMotion();return}
  const t=e.target.closest('[data-action],[data-filter]');if(!t)return;
  if(t.dataset.filter){filter=t.dataset.filter;render();[...main.querySelectorAll('[data-filter]')].find(x=>x.dataset.filter===filter)?.focus();return}
  const action=t.dataset.action;
