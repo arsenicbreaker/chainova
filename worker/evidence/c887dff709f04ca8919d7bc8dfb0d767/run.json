@@ -1,0 +1,38 @@
+{
+  "session": "c887dff709f04ca8919d7bc8dfb0d767",
+  "sdk": "0.1.26",
+  "events": [
+    {
+      "tool": "baseline",
+      "result": "FAIL: check ordering and preserve ties",
+      "seconds": 5.36
+    },
+    {
+      "tool": "read_issue",
+      "result": "issue.md",
+      "seconds": 23.42
+    },
+    {
+      "tool": "read_source",
+      "result": "orders.py",
+      "seconds": 25.26
+    },
+    {
+      "tool": "apply_patch",
+      "result": "Applied. Call run_tests now.",
+      "seconds": 28.22
+    },
+    {
+      "tool": "run_tests",
+      "result": "PASS 4/4",
+      "seconds": 32.89
+    }
+  ],
+  "status": "Passed",
+  "model": "my-combo",
+  "mode": "native",
+  "sdk_tool_calls": 4,
+  "llm_calls": 11,
+  "seconds": 57.06,
+  "attempts": 1
+}

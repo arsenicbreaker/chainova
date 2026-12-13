@@ -1,0 +1,43 @@
+test_distinct (test_orders.OrderTests.test_distinct) ... ok
+test_empty (test_orders.OrderTests.test_empty) ... ok
+test_issue (test_orders.OrderTests.test_issue) ... FAIL
+test_other_ties (test_orders.OrderTests.test_other_ties) ... FAIL
+
+======================================================================
+FAIL: test_issue (test_orders.OrderTests.test_issue)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/test_orders.py", line 12, in test_issue
+    self.check_order([("B", 20), ("C", 10), ("A", 20)], ["C", "B", "A"])
+  File "/work/test_orders.py", line 9, in check_order
+    self.assertEqual([o["id"] for o in sort_orders(orders)], expected)
+AssertionError: Lists differ: ['C', 'A', 'B'] != ['C', 'B', 'A']
+
+First differing element 1:
+'A'
+'B'
+
+- ['C', 'A', 'B']
++ ['C', 'B', 'A']
+
+======================================================================
+FAIL: test_other_ties (test_orders.OrderTests.test_other_ties)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/test_orders.py", line 15, in test_other_ties
+    self.check_order([("Z", 5), ("A", 5)], ["Z", "A"])
+  File "/work/test_orders.py", line 9, in check_order
+    self.assertEqual([o["id"] for o in sort_orders(orders)], expected)
+AssertionError: Lists differ: ['A', 'Z'] != ['Z', 'A']
+
+First differing element 0:
+'A'
+'Z'
+
+- ['A', 'Z']
++ ['Z', 'A']
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.017s
+
+FAILED (failures=2)
