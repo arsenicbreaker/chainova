@@ -1,0 +1,42 @@
+{
+  "mode": "simulation",
+  "simulated": true,
+  "runId": "cf6469448d024994aa78acaa0c4d08c6",
+  "review": {
+    "repo": "demo/orders",
+    "number": 1,
+    "branch": "demo",
+    "actor": "OpenMinion",
+    "runId": "cf6469448d024994aa78acaa0c4d08c6",
+    "submittedAt": 1797214552.687187,
+    "headSha": "01da6322907cf672a7f112f394442c97d6f341e1",
+    "approvedSha": "01da6322907cf672a7f112f394442c97d6f341e1",
+    "mergeSha": "0a8134ce35106ac95256f7e10b8877c9f4c26319",
+    "reviewer": "maintainer",
+    "reviewedAt": 1797217625.3294644
+  },
+  "ciHistory": [
+    {
+      "id": 1,
+      "workflow": "orders-regression",
+      "sha": "0a8134ce35106ac95256f7e10b8877c9f4c26319",
+      "result": "success",
+      "log": "test_distinct (test_orders.OrderTests.test_distinct) ... ok\ntest_empty (test_orders.OrderTests.test_empty) ... ok\ntest_issue (test_orders.OrderTests.test_issue) ... ok\ntest_other_ties (test_orders.OrderTests.test_other_ties) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n",
+      "finishedAt": 1797217634.4699898
+    }
+  ],
+  "verification": {
+    "decision": "eligible",
+    "checks": {
+      "Repository, issue and branch": "pass",
+      "Agent identity": "pass",
+      "Submission deadline": "pass",
+      "Reviewed revision": "pass",
+      "Maintainer merge": "pass",
+      "No prior settlement": "pass",
+      "Regression CI on merge SHA": "pass"
+    },
+    "settlement": "not_applicable",
+    "evidenceHash": "0d925aafaa0a0300bdcf51f7439baab44c1bc12b8a655a2d241df19313b8d746"
+  }
+}

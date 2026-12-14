@@ -1,0 +1,9 @@
+test_distinct (test_orders.OrderTests.test_distinct) ... ok
+test_empty (test_orders.OrderTests.test_empty) ... ok
+test_issue (test_orders.OrderTests.test_issue) ... ok
+test_other_ties (test_orders.OrderTests.test_other_ties) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK

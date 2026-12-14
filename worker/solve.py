@@ -72,6 +72,7 @@ class Job:
         self.pending = False
         self.done = False
         self.events = []
+        self.on_event = None
         self.llm_calls = 0
 
     def remaining(self):
@@ -82,6 +83,8 @@ class Job:
 
     def record(self, name, result):
         self.events.append(dict(tool=name, result=result, seconds=round(time.monotonic()-self.start, 2)))
+        if self.on_event:
+            self.on_event(len(self.events), self.events[-1])
         print(name, result, flush=True)
         return result
 
@@ -172,7 +175,7 @@ def main():
     return solve(uuid.uuid4().hex, args.guided)
 
 
-def solve(session, guided_mode=False, claim=None):
+def solve(session, guided_mode=False, claim=None, on_event=None):
     if uuid.UUID(session).hex != session:
         raise ValueError("Invalid session ID")
     out = ROOT / "evidence" / session
@@ -182,6 +185,7 @@ def solve(session, guided_mode=False, claim=None):
         folder = Path(root) / "fixture"
         folder.mkdir()
         job = Job(folder, out)
+        job.on_event = on_event
         report = dict(session=session, sdk=__version__, events=job.events, status="Failed")
         try:
             if claim:

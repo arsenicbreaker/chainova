@@ -67,3 +67,23 @@ The API prefix is /api/v1. All requests require a role-specific bearer token. Mu
 | POST /runs/{id}/proposals | Check source, diff and baseSha, rerun tests, publish and record the submission internally |
 
 The live adapter is untested. It requires DEMO_REPO, DEMO_BRANCH, AGENT_LOGIN, GITHUB_TOKEN, ADMIN_KEY and WORKER_KEY on the backend. Keep GitHub and maintainer credentials out of the worker process. The worker client uses only WORKER_KEY and the Phase 0 model configuration. Do not point the live adapter at a production branch. This single-worker prototype serializes writes during publication. Claims expire after ten minutes or at the bounty deadline. No merge, CI verification or payment is implemented here.
+
+## Phase 3 · Local web workspace
+
+With Docker Desktop running and the model environment from Phase 0 configured, run the following in worker.
+
+```powershell
+.venv/Scripts/python web.py
+```
+
+Open http://127.0.0.1:8000/ for Home. Select Bounties or Explore bounties to open the local board, or Create bounty to open the form directly. Keep the sample issue and branch, set a simulated reward and future deadline, then choose Run agent. A real model request uses the configured gateway. The worker sends tool events during execution. The page polls every 1.8 seconds. Refresh or return to the board to reopen the same run.
+
+The local adapter has no GitHub credentials or payment integration. It only accepts demo/orders issue #1 on the demo branch. It stores runs in chainova.sqlite and evidence/. Keep this single-user development server on loopback. The original standalone browser prototype is separate at /prototype.html.
+
+## Phase 4 · Local review and merge CI
+
+Open a simulated submission, inspect the patch and choose **Approve & merge locally**. The server creates a two-parent Git merge in a temporary repository using the approved source, fixed regression tests and deterministic commit metadata. The displayed SHA belongs to this isolated history. The working repository is untouched. Choose **Run local CI** to reconstruct the merge, compare both SHAs, then run Docker on files read from the merge commit. Expand **Review evidence** for per-attempt test output and the evidence hash.
+
+All review actions use the single-user local maintainer role. The backend stores history in SQLite and deduplicates repeat requests by Idempotency-Key. A rerun immediately returns the decision to pending. Missing or unrelated results cannot qualify. A failed regression blocks the reward. The local simulation never contacts GitHub, verifies real webhook deliveries or sends funds.
+
+Run the decision and route tests from worker with `.venv/Scripts/python -m unittest test_verification`.

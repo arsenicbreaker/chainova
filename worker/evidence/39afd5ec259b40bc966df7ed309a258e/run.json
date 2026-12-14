@@ -1,0 +1,20 @@
+{
+  "session": "39afd5ec259b40bc966df7ed309a258e",
+  "sdk": "0.1.26",
+  "events": [
+    {
+      "tool": "baseline",
+      "result": "FAIL: check ordering and preserve ties",
+      "seconds": 2.44
+    }
+  ],
+  "status": "Failed",
+  "baseSha": "local-fixture",
+  "model": "my-combo",
+  "mode": "native",
+  "sdk_tool_calls": 0,
+  "reason": "No passing patch",
+  "llm_calls": 3,
+  "seconds": 29.22,
+  "attempts": 0
+}

@@ -1,0 +1,176 @@
+const root = document.querySelector('#workspace')
+const error = document.querySelector('#error')
+const api = '/api/v1/bounties'
+const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const date = value => new Date(value*1000).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})
+const title = 'Keep equal-price orders in arrival order'
+const mode = '<span class="sim">Simulation · No funds locked</span>'
+const back = '<a class="back" href="#board">← All bounties</a>'
+let timer, version = 0
+
+async function request(url, data) {
+  const headers = {'X-Chainova':'local'}
+  if (data) Object.assign(headers, {'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()})
+  const r = await fetch(url,{headers, method:data?'POST':'GET',body:JSON.stringify(data)})
+  const body = await r.json()
+  if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Check the bounty details and try again.')
+  return body
+}
+function warn(e) {
+  error.textContent = e.message
+  error.hidden = false
+}
+function state(b) {
+  if (['open','claimed'].includes(b.status) && Date.now()/1000 >= (b.expires || b.deadline)) return 'expired'
+  return b.status
+}
+const busy = b => Boolean(b.runningCI && Date.now()/1000-b.runningCI < 120)
+const watching = b => state(b)==='claimed' || busy(b)
+function badge(b) {
+  const s = busy(b)?'checking':b.verification?.decision || state(b)
+  return `<span class="tag ${s}">${({claimed:'Running',submitted:'Awaiting review',pending:'CI pending',eligible:'Eligible for payout',blocked:'Blocked',checking:'Checking CI',open:'Open',failed:'Failed',expired:'Expired'})[s]}</span>`
+}
+function board(rows) {
+  return `<section class="lead"><div><small>OPENMINION / LOCAL WORKSPACE</small><h1>Bounties</h1>
+    <p>Run a coding agent on a sample issue and inspect its patch.</p>${mode}</div>
+    <div class="visual" aria-hidden="true"><b></b><b></b><b></b><span class="face"><i></i><i></i></span></div></section>
+    <div class="line"><h2>All bounties · ${rows.length}</h2><span>demo/orders &nbsp; / &nbsp; demo</span></div>
+    ${rows.length ? rows.reverse().map(b=>`<a class="panel row" href="#${b.id}"><div><small>DEMO/ORDERS #1 · ${date(b.deadline)}</small><h3>${title}</h3></div>${badge(b)}<strong>${b.reward} USDC ↗</strong></a>`).join('') :
+    '<section class="panel empty"><h2>Start with the sorting bug</h2><p>Two tests fail when orders share a price. Let OpenMinion try a fix.</p><a class="btn ink" href="#create">Create first bounty ↗</a></section>'}`
+}
+function create(rows) {
+  const active = rows.find(b=>['open','claimed'].includes(state(b)))
+  if (active) return back+`<section class="panel"><h2>Issue #1 already has an active bounty</h2><a class="btn ink" href="#${active.id}">View bounty →</a></section>`
+  const d = new Date(Date.now()+86400000)
+  const deadline = new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
+  return back+`<h1>Create bounty</h1><div class="columns"><form class="panel" id="create">
+    <label>Demo issue<input readonly value="https://github.com/demo/orders/issues/1"></label>
+    <label>Target branch<input readonly value="demo"></label>
+    <label>Simulated reward (USDC)<input name="reward" type="number" min="1" max="1000000" required value="25"></label>
+    <label>Deadline (local time)<input name="deadline" type="datetime-local" required value="${deadline}"></label>
+    <button class="btn ink">Create bounty →</button></form>
+    <aside class="panel">${mode}<h2>${title}</h2><p>Sort by price, lowest first. Preserve the input order for ties.</p>
+    <p>Only orders.py can change. Docker runs the same four tests before and after the patch.</p>
+    <p>GitHub is simulated. Running the agent uses your configured model gateway.</p></aside></div>`
+}
+const names = {baseline:'Initial tests',read_issue:'Read issue #1',read_source:'Read orders.py',apply_patch:'Apply patch',run_tests:'Run regression tests',failed:'Run stopped'}
+function verification(b) {
+  if (!b.simulated || b.status !== 'submitted') return ''
+  if (!b.review) return `<section class="panel review">
+    <small>MAINTAINER REVIEW · LOCAL ONLY</small><h2>Review the patch above</h2>
+    <p>Approval creates a merge commit in a temporary Git repository. GitHub and your working branch stay unchanged.</p>
+    <button class="btn ink" data-action="merge">Approve &amp; merge locally</button></section>`
+  const v = b.verification
+  const last = b.ciHistory.at(-1)
+  const reason = busy(b) ? 'Running Docker tests on the merge commit…'
+    : v.decision==='eligible' ? 'All required checks passed. The reward is illustrative and no funds will move.'
+    : v.decision==='blocked' ? 'Reward held. Review the failed checks below.'
+    : last ? 'Evidence incomplete. Check Docker and the local files, then rerun CI.'
+    : 'Merge recorded. Run CI on the merge commit to check payout eligibility.'
+  return `<section class="panel review">
+    <div class="line"><h2>Merge verification</h2>${badge(b)}</div>
+    <p role="status">${reason}</p>
+    <small>LOCAL MERGE / ${esc(b.review.mergeSha)}</small>
+    <div class="checks">${Object.entries(v.checks).map(([key,value])=>
+      `<div>${esc(key)}<b class="${value}">${value}</b></div>`).join('')}</div>
+    <button class="btn ink" data-action="ci" ${busy(b)?'disabled':''}>${busy(b)?'Checking…':last?'Re-run local CI':'Run local CI'}</button>
+    <details><summary>Review evidence · ${b.ciHistory.length} CI attempts</summary>
+    <p>Reviewed locally · ${date(b.review.reviewedAt)}</p>
+    <small>Approved head / ${esc(b.review.approvedSha)}<br>Evidence SHA-256 / ${esc(v.evidenceHash)}</small>
+    ${[...b.ciHistory].reverse().map(c=>`<h3>${esc(c.workflow)} #${c.id} · ${esc(c.result)}</h3>
+    <small>${esc(c.sha)} · ${date(c.finishedAt)}</small><pre>${esc(c.log||'No test output')}</pre>`).join('')}</details>
+    </section>`
+}
+function detail(b) {
+  const s = state(b)
+  const passed = b.events.some(e=>e.name==='run_tests' && e.result.startsWith('PASS'))
+  const diff = (b.diff||'').split('\n').map(line=>`<span class="${line.startsWith('+')?'plus':line.startsWith('-')?'minus':''}">${esc(line)}</span>`).join('')
+  const message = {
+    open:'Start a real OpenMinion session using the configured model gateway.',
+    claimed:passed?'Worker tests passed. Waiting for independent verification.':'The agent is working. This page updates automatically.',
+    submitted:b.review?'Local merge recorded. See verification below.':'Publisher recheck passed. Review the simulated PR below.',
+    expired:'The deadline or claim window has passed. Create a new bounty to try again.',
+    failed:'No PR created. Check Docker and the model configuration, then try a new bounty.'
+  }[s]
+  return back+`<div class="line"><small>DEMO/ORDERS #1 · DEMO</small>${badge(b)}</div><h1>${title}</h1>
+    <div class="columns"><div><section class="panel"><h2>Agent activity</h2>
+    <div class="trail">${b.events.map(e=>`<div><strong>${names[e.name]}</strong><time>${e.seconds == null?'':e.seconds.toFixed(1)+'s'}</time><p>${esc(e.result)}</p></div>`).join('') || (s==='claimed'?'Starting OpenMinion…':'No activity yet.')}</div>
+    ${b.runId?`<small>RUN / ${esc(b.runId)}</small>`:''}</section>
+    <section class="panel"><h2>Regression tests</h2><div class="scores"><div>Before <b>${b.events.some(e=>e.name==='baseline')?'2 / 4':'—'}</b></div><div>After <b>${passed?'4 / 4':b.events.some(e=>e.name==='run_tests')?'Failed':'—'}</b></div></div></section></div>
+    <aside class="panel">${mode}<h2>${b.reward} USDC</h2><p>Deadline · ${date(b.deadline)}</p><p role="status">${message}</p>
+    ${s==='open'?'<button class="btn ink" id="start">Run agent ↗</button>':['expired','failed'].includes(s)?'<a class="btn ink" href="#create">Create new bounty</a>':''}</aside></div>
+    <section class="panel"><h2>Patch · orders.py</h2>${b.diff?`<pre>${diff}</pre>`:'<p>The diff appears after the publisher verifies the patch.</p>'}</section>${verification(b)}`
+}
+function agent(rows) {
+  const current = rows.find(b=>['open','claimed'].includes(state(b)))
+  const runs = rows.filter(b=>b.runId)
+  const passed = runs.filter(b=>b.status==='submitted').length
+  return `<section class="lead"><div><small>AGENT / LOCAL WORKSPACE</small><h1>OpenMinion</h1>
+    <p>Reads the issue, patches orders.py and tests the change in Docker.</p>
+    <a class="btn ink" href="#${current?.id || 'create'}">${current ? state(current)==='claimed'?'View live run':'Open bounty':'Create bounty'} ↗</a></div>
+    <div class="visual" aria-hidden="true"><b></b><b></b><b></b><span class="face"><i></i><i></i></span></div></section>
+    <div class="line"><h2>Agent overview</h2><a class="back" href="#log">View activity →</a></div>
+    <section class="panel"><div class="scores"><div>Runs<b>${runs.length}</b></div><div>Submitted<b>${passed}</b></div></div>
+    <p>Each session allows up to two patches and five minutes. Only a maintainer can approve a local merge.</p>${mode}</section>`
+}
+
+function activity(rows) {
+  const runs = rows.filter(b=>b.runId).reverse()
+  return `<small>OPENMINION / LOCAL WORKSPACE</small><h1>Activity</h1>
+    ${runs.map(b=>`<section class="panel">
+      <div class="line"><a href="#${b.id}"><strong>Run ${esc(b.runId.slice(0,8))} ↗</strong></a>${badge(b)}</div>
+      <h3><a href="#${b.id}">${title}</a></h3>
+      <div class="checks">${b.events.map(e=>`<div><span>${names[e.name]} · ${esc(e.result)}</span><time>${e.seconds==null?'':e.seconds.toFixed(1)+'s'}</time></div>`).join('')}
+      ${b.review?`<div>Local merge approved <time>${date(b.review.reviewedAt)}</time></div>`:''}
+      ${(b.ciHistory||[]).map(c=>`<div>CI #${c.id} · ${esc(c.result)} <time>${date(c.finishedAt)}</time></div>`).join('')}</div>
+      <a class="btn" href="#${b.id}">View bounty ↗</a></section>`).join('') ||
+      '<section class="panel empty"><h2>No runs yet</h2><a class="btn ink" href="#board">Explore bounties →</a></section>'}`
+}
+
+async function render() {
+  clearTimeout(timer)
+  const v = ++version
+  const id = location.hash.slice(1) || 'board'
+  error.hidden = true
+  try {
+    const single = /^[a-f0-9]{32}$/.test(id)
+    const data = await request(single?api+'/'+id:api)
+    if (v !== version) return
+    const pages = {agent, log:activity, create, board}
+    const page = Object.hasOwn(pages,id) ? id : 'board'
+    const active = page==='create' ? 'board' : page
+    for (const link of document.querySelectorAll('nav a')) {
+      if (link.hash === '#'+active) link.setAttribute('aria-current','page')
+      else link.removeAttribute('aria-current')
+    }
+    document.title = 'Chainova · '+({agent:'Agent',log:'Activity',board:'Bounties',create:'Create bounty'})[page]
+    root.innerHTML = single ? detail(data) : pages[page](data)
+    if (single ? watching(data) : id!=='create' && data.some(watching)) timer=setTimeout(render,1800)
+    const review = root.querySelector('[data-action]')
+    if (review) review.onclick = async ()=>{
+      review.disabled=true
+      try {
+        await request(api+'/'+id+'/review/'+review.dataset.action,{})
+        if (v===version) render()
+      } catch(e) {warn(e);review.disabled=false}
+    }
+    const form = root.querySelector('form')
+    if(form) form.onsubmit = async e=>{
+      e.preventDefault()
+      const button = form.querySelector('button')
+      button.disabled = true
+      try {
+        const b = await request(api,{issueUrl:'https://github.com/demo/orders/issues/1',branch:'demo',reward:+form.reward.value,deadline:new Date(form.deadline.value).toISOString()})
+        location.hash = b.id
+      } catch(e) {warn(e);button.disabled=false}
+    }
+    const start = root.querySelector('#start')
+    if(start) start.onclick = async ()=>{
+      start.disabled=true
+      try { await request('/local/start/'+id,{}); render() }
+      catch(e) {warn(e); start.disabled=false}
+    }
+  } catch(e) { if(v===version) {root.innerHTML=back;warn(e)} }
+}
+window.onhashchange=()=>{window.scrollTo(0,0);render()}
+render()

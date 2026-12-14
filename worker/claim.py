@@ -9,24 +9,27 @@ import httpx
 from solve import ROOT, solve
 
 
-def run(client, bid, key):
+def run(client, bid, key, reserved=None):
     def post(path, suffix, data=None):
         response = client.post(path, json=data, headers={"Idempotency-Key": key + ":" + suffix})
         response.raise_for_status()
         return response.json()
 
-    claim = post(f"bounties/{bid}/claim", "claim")
+    def send_event(seq, event):
+        post(f"runs/{rid}/events", str(seq),
+             dict(seq=seq, name=event["tool"], result=event["result"], seconds=event.get("seconds")))
+
+    claim = reserved or post(f"bounties/{bid}/claim", "claim")
     rid = uuid.UUID(claim["runId"]).hex
     folder = ROOT / "evidence" / rid
     if not (folder / "run.json").exists():
-        solve(rid, claim=claim)
+        solve(rid, claim=claim, on_event=send_event)
     report = json.loads((folder / "run.json").read_text())
     events = list(report["events"])
     if report["status"] != "Passed":
         events.append({"tool": "failed", "result": report["reason"]})
     for seq, event in enumerate(events, 1):
-        post(f"runs/{rid}/events", str(seq),
-             dict(seq=seq, name=event["tool"], result=event["result"]))
+        send_event(seq, event)
     if report["status"] != "Passed":
         raise SystemExit("Worker failed. No PR requested.")
     proposal = dict(baseSha=report["baseSha"], source=(folder / "orders.py.txt").read_text(),

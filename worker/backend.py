@@ -12,7 +12,7 @@ import uuid
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from publisher import GitHub, require
@@ -34,6 +34,7 @@ class Bounty(Body):
 
 class Event(Body):
     seq: int = Field(ge=1)
+    seconds: float | None = Field(default=None, ge=0)
     name: str = Field(pattern="^(baseline|read_issue|read_source|apply_patch|run_tests|failed)$")
     result: str = Field(max_length=160)
 
@@ -126,8 +127,10 @@ def create_app(github, db, keys, branch):
                 return res
             match = re.fullmatch(re.escape(f"https://github.com/{github.repo}/issues/") + r"([1-9]\d*)", data.issueUrl)
             require(match and data.branch == branch and data.deadline.timestamp() > time.time(), "Invalid demo bounty")
-            require(not any(b["issueUrl"] == data.issueUrl and b["status"] != "failed"
-                            and b["deadline"] > time.time() for b in all_rows(con)), "Duplicate bounty")
+            terminal = {"failed", "submitted"} if getattr(github, "local", False) else {"failed"}
+            require(not any(b["issueUrl"] == data.issueUrl and b["status"] not in terminal
+                            and b.get("expires" if b["status"] == "claimed" else "deadline", b["deadline"]) > time.time()
+                            for b in all_rows(con)), "Duplicate bounty")
             number = int(match[1])
             github.inspect(number, branch)
             res.update(id=uuid.uuid4().hex, issueUrl=data.issueUrl, repo=github.repo, branch=branch,
@@ -182,6 +185,43 @@ def create_app(github, db, keys, branch):
             b.update(res, status="submitted", diff=data.diff)
             save(con, b)
             return res
+
+    if getattr(github, "local", False):
+        from verification import merge_local, check_local, decide
+
+        def finish_ci(b, attempt):
+            ci = check_local(b)
+            with closing(sqlite3.connect(db, timeout=90)) as con, con:
+                con.execute("BEGIN IMMEDIATE")
+                current = find(con, b["id"])
+                if current.get("runningCI") != attempt:
+                    return
+                current.pop("runningCI")
+                current["ciHistory"].append(ci)
+                current["verification"] = decide(current, current["review"], ci)
+                save(con, current)
+
+        @app.post(PREFIX + "/bounties/{bid}/review/{action}")
+        def review_action(bid: str, action: str, request: Request, tasks: BackgroundTasks,
+                          idempotency_key: str = Header()):
+            with transaction(request, "admin", idempotency_key) as (con, res):
+                if res:
+                    return res
+                b = find(con, bid)
+                require(b["status"] == "submitted" and b.get("simulated"), "No local submission")
+                if action == "merge":
+                    merge_local(b)
+                elif action == "ci":
+                    require("review" in b, "Review the patch first")
+                    require(b.get("runningCI", 0) < time.time()-120, "CI already running")
+                    b["verification"] = decide(b, b["review"])
+                    b["runningCI"] = time.time()
+                    tasks.add_task(finish_ci, b, b["runningCI"])
+                else:
+                    raise HTTPException(404, "Unknown review action")
+                save(con, b)
+                res.update(b["verification"])
+                return res
 
     return app
 
