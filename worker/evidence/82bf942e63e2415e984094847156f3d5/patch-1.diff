@@ -1,0 +1,6 @@
+--- a/orders.py
++++ b/orders.py
+@@ -1,2 +1,2 @@
+ def sort_orders(orders):
+-    return sorted(orders, key=lambda order: (order["price"], order["id"]))
++    return sorted(orders, key=lambda order: order["price"])

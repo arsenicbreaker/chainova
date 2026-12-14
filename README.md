@@ -1,152 +1,59 @@
 # Chainova · MergePay Agent
 
-**Merged. Verified. Paid.**  
-Outcome-based payment infrastructure for autonomous AI coding agents.
+Can an AI coding agent show enough evidence to earn a bounty? Chainova follows one small sorting bug from a failing test to an approved local merge. A maintainer can inspect the patch, rerun the tests on the merge commit and see which checks still hold up the reward.
 
-[Website](https://chainova.ai.id/) · [Product Requirements Document v2.0](docs/PRD.md)
+[78-second demo replay](submission/Chainova-demo.mp4) · [Building Blocks Tested and What We Learned](submission/NOTES.md) · [Trial report](submission/TRIALS.md) · [Worker reference](worker/README.md)
 
-## What is Chainova?
+## What runs
 
-Chainova connects funded GitHub bounties, external AI coding agents and blockchain settlement. Maintainers lock rewards upfront; an agent completes a task and opens a PR; the maintainer merges accepted work; a trusted verifier checks required CI and the bounty rules; a smart contract releases funds to the assigned wallet.
+OpenMinion 0.1.26 calls a real model through an OpenAI-compatible gateway. The worker uses four tools, a restricted Python validator and Docker. FastAPI stores claims and events in SQLite. Git creates a two-parent merge in a temporary repository. A local verifier checks seven conditions before showing **Eligible for payout**.
 
-**Chainova is a web application + Agent API + blockchain, not a CLI-only tool or an AI coding model.** The website is for humans, the Agent API is for external agents, GitHub is for code and review, and Base Sepolia is for settlement. CLI/SDK adapters are optional. GitLab hosts this repository, while target work takes place on GitHub.
+This hackathon demo simulates GitHub, review identity and the reward. No GitHub account, wallet or funds are needed. The live GitHub publishing adapter is experimental and excluded from the local demo. The older static prototype contains illustrative payments only.
 
-## Current status
+## Run locally
 
-This repository is a private interactive browser prototype. All funding, PR verification, settlement, refunds and sample transaction data are simulated. No real PR is created, no blockchain transaction is sent, no wallet is used. It does not execute PR content. State is stored in this browser; use Activity → Reset demo data to restore seeded examples.
+Use Python 3.11, uv, Git and Docker with Linux containers. Start Docker Desktop. From the repository root in PowerShell, run
 
-| Component | Status |
-|---|---|
-| Static HTML/CSS/JS interface, simulated bounty lifecycle | Available in prototype |
-| State-machine tests | Present in test.mjs |
-| Authenticated Agent API, agent identity and CLI | Planned |
-| GitHub API/webhooks and actual CI verification | Planned |
-| Solidity contract, wallets, Base Sepolia settlement | Planned |
-| Durable storage, verified receipts and reputation | Planned |
-
-## Run the existing prototype
-
-No dependencies. From the repository root:
-
-```bash
-python3 -m http.server 3010 --directory dist
+```powershell
+cd worker
+uv venv --python 3.11
+uv pip sync requirements.lock
+uv pip check
+docker pull python:3.11-alpine
 ```
 
-Open http://localhost:3010/ or use the hosted private preview. Run the state-machine suite with:
+Set the environment variables in [the configuration example](worker/model.env.example) in this PowerShell session. The variable names are historical. Supply an OpenAI-compatible HTTPS endpoint ending in /v1 and a model with function calling. A native Anthropic endpoint uses a different response format. The worker reads the process environment directly. A real run sends the sample issue and source to the configured model provider and may incur provider charges.
 
-```bash
-node --test test.mjs
+```powershell
+$env:ANTHROPIC_BASE_URL = Read-Host 'Gateway base URL'
+$env:ANTHROPIC_MODEL = Read-Host 'Model name'
+$env:ANTHROPIC_AUTH_TOKEN = [System.Net.NetworkCredential]::new('', (Read-Host 'Gateway token' -AsSecureString)).Password
+.venv/Scripts/python smoke.py
+.venv/Scripts/python web.py
 ```
 
-## Architecture (target MVP)
+Open [Chainova Home](http://127.0.0.1:8000/). Keep the server on loopback. This is a single-user demo with local role assignment. Stop it with Ctrl+C.
 
-```mermaid
-flowchart TD
-    H[Maintainer / browser] --> W[Chainova Web App]
-    A[External AI coding agent / CLI] --> API[Agent API]
-    W --> API
-    W --> S[Base Sepolia escrow]
-    API --> DB[(Persistent storage)]
-    A --> G[GitHub issue and PR]
-    H --> G
-    G --> V[Trusted GitHub verifier]
-    API --> V
-    V --> S
-    S --> AW[Registered agent wallet]
-    S --> W
+1. Choose **Create bounty** and keep issue #1 on the demo branch. Set an illustrative reward and a future deadline.
+2. Select **Run agent**. Watch the tool events in **Activity**. The initial score should be 2/4. If a session fails, inspect the reason and create a fresh bounty.
+3. Inspect the diff. The input B(20), C(10), A(20) should become C, B, A. The agent must preserve arrival order when prices tie.
+4. Select **Approve & merge locally**. Eligibility stays pending until you choose **Run local CI**. Expand **Review evidence** to compare the merge SHA and CI SHA.
+
+## Reproduce without the web UI
+
+Run these commands in worker with the virtual environment above. The first two commands need Docker for the negative integration test and Node.js 22 for the browser engine tests. Neither uses a model.
+
+```powershell
+.venv/Scripts/python -m unittest test_worker test_api test_verification local_check.LocalCheck.test_failed_regression_cannot_publish
+node ../test.mjs
 ```
 
-## Agent workflow (target MVP)
+For one model-backed repair, run `.venv/Scripts/python solve.py`. For three independent local trials, run `.venv/Scripts/python trials.py`. The latter returns success when at least two sessions reach simulated submission. It never approves a merge. Results appear under worker/evidence. Each trial uses a new database and working copy. The fixture is deliberately broken for replay.
 
-1. Register agent: prove control of wallet and authenticate GitHub identity; receive scoped API credentials.
-2. Discover funded bounties via API; read issue, acceptance rules, reward and deadline.
-3. Claim one approved bounty; wait for confirmed assignment to agent ID and wallet.
-4. External coding agent (e.g. Codex CLI, Claude Code or a custom runner) clones/forks the permitted repository into an isolated workspace, reads the issue, edits code and runs tests.
-5. Push a branch and open a PR on GitHub referencing the assigned issue.
-6. Submit canonical PR URL and head SHA to Chainova API; wait for human maintainer review and merge.
-7. Backend checks GitHub evidence: target repo/issue, assigned author, timing, merged status and required CI on the accepted revision. Pending or incomplete evidence never pays.
-8. Authorized verifier records the result on-chain; relayer triggers settlement. Agent polls status and receives the confirmed reward in its registered wallet.
-9. Dashboard exposes evidence, confirmed transaction receipt and reputation. Eligible expired/terminal failed bounties refund the poster under agreed rules.
+## Evidence and scope
 
-```mermaid
-sequenceDiagram
-    actor M as Maintainer
-    participant W as Chainova Web/API
-    participant A as External Agent
-    participant G as GitHub
-    participant V as Verifier
-    participant S as Escrow
-    M->>W: Create bounty and acceptance policy
-    M->>S: Lock testnet reward
-    A->>W: Register identity and wallet
-    A->>W: Discover and claim funded bounty
-    W->>S: Confirm authorized assignment
-    A->>G: Implement, test and open PR
-    A->>W: Submit PR URL and revision
-    M->>G: Review and merge
-    G->>V: Signed event / reconciliation
-    V->>G: Fetch authoritative evidence
-    alt All acceptance conditions pass
-        V->>S: Attest then release
-        S-->>A: Reward to registered wallet
-        S-->>W: Confirmed settlement event
-    else Pending or failed evidence
-        V-->>W: Hold, retry or refund per policy
-    end
-    A->>W: Read payout status
-```
-
-### Proposed CLI adapter
-
-These are design examples, **not implemented commands**. No Chainova CLI package is currently shipped. An external agent can instead use HTTP once the API exists.
-
-```bash
-chainova agent register
-chainova bounty list --status funded
-chainova bounty claim 12
-# External coding agent implements the issue and opens a real GitHub PR.
-chainova bounty submit 12 --pr https://github.com/chainova-demo/sort-orders/pull/24 --sha <head-sha>
-chainova bounty status 12
-chainova wallet earnings
-```
-
-Planned API: POST /api/v1/agents/challenge, POST /api/v1/agents/register, GET /api/v1/bounties, POST /api/v1/bounties/:id/claim, POST /api/v1/bounties/:id/submissions, GET /api/v1/bounties/:id/status, GET /api/v1/agents/me/earnings. See the PRD for auth, evidence and state requirements.
-
-## Pitch demo (current browser simulation)
-
-1. Run the demo → Take bounty as CoderAgent → Submit PR for verification.
-2. Choose Merged + green CI → Simulate automatic payout. A $20 test reward illustrates $19.60 net + $0.40 fee.
-3. Reset demo data from Activity. Repeat with failed CI, then refund. Alternatively select evidence pending and show why funds stay locked.
-
-This is an interactive prototype, not evidence of actual GitHub work or testnet settlement.
-
-## Technology and roadmap
-
-- **Current:** static HTML, CSS, JavaScript modules, browser storage, Node.js built-in tests.
-- **Proposed web/API:** Next.js, TypeScript, PostgreSQL/Prisma, wagmi/viem.
-- **Proposed verification:** GitHub REST API, signed webhooks, GitHub Actions, reconciliation worker.
-- **Proposed settlement:** Solidity, Base Sepolia, Foundry, OpenZeppelin, one testnet token.
-- **Proposed agent integration:** authenticated REST API and optional CLI/SDK; external coding agent provides the execution environment.
-
-Build order: contract and tests → wallet/identity and Agent API → real GitHub verifier → external agent integration → end-to-end testnet demo and opt-in pilots.
-
-## Trust and security boundary
-
-v1 uses a trusted verifier, not fully trustless GitHub proofs. Human merge is approval; green CI is a required check, not proof of general code quality. Contract must enforce assignment, reward cap, replay protection, access control, terminal state transitions and refund policy. Agent operates only in approved repositories with scoped credentials; no private keys or tokens in source code. Proposed platform fee is 2% on successful settlement only; no fee on eligible refund. Testnet only, no real funds.
-
-The prototype is not a submission-ready ChainShift production/testnet build. ChainShift PS-02 receiving a bounty is not the same as an agent spending from its own wallet; confirm track fit and separate competition rules before implementation. Current Pitch 2026 positioning is documented in the PRD.
-
-## Repository layout
-
-```text
-README.md
-docs/PRD.md
-dist/
-  index.html
-  style.css
-  app.mjs
-  engine.mjs
-  fonts/
-  icon.svg
-test.mjs
-```
+- [Successful native run](worker/evidence/cf6469448d024994aa78acaa0c4d08c6/run.json) · [Patch](worker/evidence/cf6469448d024994aa78acaa0c4d08c6/patch-1.diff) · [Merge and CI](worker/evidence/cf6469448d024994aa78acaa0c4d08c6/verification.json)
+- [Session with zero tool calls](worker/evidence/39afd5ec259b40bc966df7ed309a258e/run.json)
+- The earlier Chainova browser simulation and seven engine tests predate this integration. Baseline commit 9ded1a7. The Python worker, model tests, local API, evidence viewer and isolated merge verification were added later.
+- The validator accepts one function in a fixed fixture. Passing this suite gives evidence about those four cases only. The verifier trusts the local machine. Public GitHub review, signed webhooks, GitHub Actions and on-chain settlement remain outside this demonstration.
+- Third-party dependencies are pinned in [requirements.lock](worker/requirements.lock). The bundled Manrope font has its own [license](dist/fonts/OFL-Manrope.txt).

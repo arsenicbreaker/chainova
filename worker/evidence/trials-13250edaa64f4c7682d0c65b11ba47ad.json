@@ -1,0 +1,49 @@
+{
+  "revision": "49fbeb5079825d8d1134cd33d026e7bbe9c35679",
+  "fixtureSha256": "f51fe7681e15e2f05d988893970dcbb274f64f0e38efefd2e57c1ce431810afd",
+  "scope": "local simulation",
+  "trials": [
+    {
+      "bounty": "ae146c5c05334939847e4e8dcc5e551d",
+      "session": "82bf942e63e2415e984094847156f3d5",
+      "sdk": "0.1.26",
+      "model": "my-combo",
+      "mode": "native",
+      "status": "submitted",
+      "reason": null,
+      "seconds": 144.16,
+      "totalSeconds": 149.2,
+      "calls": 11,
+      "tools": 4,
+      "attempts": 1
+    },
+    {
+      "bounty": "87e1d27da2e841148759b644fd00ac70",
+      "session": "4a513ec274114605a0cddf4dccc0f11f",
+      "sdk": "0.1.26",
+      "model": "my-combo",
+      "mode": "native",
+      "status": "failed",
+      "reason": "No passing patch",
+      "seconds": 41.27,
+      "totalSeconds": 41.33,
+      "calls": 3,
+      "tools": 0,
+      "attempts": 0
+    },
+    {
+      "bounty": "150243d3684e459fb87326ec33349a87",
+      "session": "50562265018f43fe9fe4231c1b1b7026",
+      "sdk": "0.1.26",
+      "model": "my-combo",
+      "mode": "native",
+      "status": "submitted",
+      "reason": null,
+      "seconds": 100.45,
+      "totalSeconds": 102.83,
+      "calls": 11,
+      "tools": 4,
+      "attempts": 1
+    }
+  ]
+}

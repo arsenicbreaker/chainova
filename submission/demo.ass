@@ -1,0 +1,59 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1600
+PlayResY: 900
+WrapStyle: 2
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Segoe UI,36,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:01:18.00,Default,,0,0,0,,{\pos(108,48)\fnSegoe UI\fs53\b1\c&HFECDBB&\fad(180,100)}chainova.
+Dialogue: 0,0:00:00.00,0:01:18.00,Default,,0,0,0,,{\pos(375,72)\fnConsolas\fs26\b0\c&HD5C9C4&\fad(180,100)}MERGEPAY AGENT   /   CORTENSOR HACKATHON #5
+Dialogue: 0,0:00:00.00,0:01:18.00,Default,,0,0,0,,{\pos(115,805)\fnConsolas\fs27\b0\c&HD5C9C4&\fad(180,100)}LOCAL SIMULATION    /    LOG REPLAY    /    NO FUNDS LOCKED
+Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,{\pos(110,165)\fnSegoe UI\fs69\b1\c&HFFFFFF&\fad(180,100)}Would you pay for this fix?
+Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,{\pos(114,265)\fnSegoe UI\fs36\b0\c&HD5C9C4&\fad(180,100)}A maintainer wants orders sorted by price, with earlier orders first on ties.
+Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,{\pos(1380,70)\fnConsolas\fs27\b0\c&HFECDBB&\fad(180,100)}01 / 06
+Dialogue: 0,0:00:00.60,0:00:10.00,Default,,0,0,0,,{\pos(115,400)\fnConsolas\fs35\b0\c&HFECDBB&\fad(180,100)}ISSUE #1     demo/orders
+Dialogue: 0,0:00:02.00,0:00:10.00,Default,,0,0,0,,{\pos(115,490)\fnConsolas\fs35\b0\c&HFFFFFF&\fad(180,100)}Input        B ($20)     C ($10)     A ($20)
+Dialogue: 0,0:00:04.00,0:00:10.00,Default,,0,0,0,,{\pos(115,565)\fnConsolas\fs35\b0\c&HCCF697&\fad(180,100)}Expected     C           B           A
+Dialogue: 0,0:00:06.00,0:00:10.00,Default,,0,0,0,,{\pos(115,640)\fnConsolas\fs35\b0\c&HBCA6FF&\fad(180,100)}Actual       C           A           B
+Dialogue: 0,0:00:10.00,0:00:21.00,Default,,0,0,0,,{\pos(110,165)\fnSegoe UI\fs69\b1\c&HFFFFFF&\fad(180,100)}Two tests expose the bug
+Dialogue: 0,0:00:10.00,0:00:21.00,Default,,0,0,0,,{\pos(114,265)\fnSegoe UI\fs36\b0\c&HD5C9C4&\fad(180,100)}The original function uses the order ID to break ties. That changes arrival order.
+Dialogue: 0,0:00:10.00,0:00:21.00,Default,,0,0,0,,{\pos(1380,70)\fnConsolas\fs27\b0\c&HFECDBB&\fad(180,100)}02 / 06
+Dialogue: 0,0:00:10.30,0:00:21.00,Default,,0,0,0,,{\pos(115,386)\fnConsolas\fs35\b0\c&HFECDBB&\fad(180,100)}$ python -B -m unittest -v test_orders
+Dialogue: 0,0:00:11.00,0:00:21.00,Default,,0,0,0,,{\pos(115,465)\fnConsolas\fs35\b0\c&HCCF697&\fad(180,100)}test_distinct (test_orders.OrderTests.test_distinct) ... ok
+Dialogue: 0,0:00:12.00,0:00:21.00,Default,,0,0,0,,{\pos(115,525)\fnConsolas\fs35\b0\c&HCCF697&\fad(180,100)}test_empty (test_orders.OrderTests.test_empty) ... ok
+Dialogue: 0,0:00:13.00,0:00:21.00,Default,,0,0,0,,{\pos(115,585)\fnConsolas\fs35\b0\c&HBCA6FF&\fad(180,100)}test_issue (test_orders.OrderTests.test_issue) ... FAIL
+Dialogue: 0,0:00:14.00,0:00:21.00,Default,,0,0,0,,{\pos(115,645)\fnConsolas\fs35\b0\c&HBCA6FF&\fad(180,100)}test_other_ties (test_orders.OrderTests.test_other_ties) ... FAIL
+Dialogue: 0,0:00:21.00,0:00:37.00,Default,,0,0,0,,{\pos(110,165)\fnSegoe UI\fs69\b1\c&HFFFFFF&\fad(180,100)}OpenMinion selects the tools
+Dialogue: 0,0:00:21.00,0:00:37.00,Default,,0,0,0,,{\pos(114,265)\fnSegoe UI\fs36\b0\c&HD5C9C4&\fad(180,100)}A native Python SDK session runs against a real model. Idle time is shortened.
+Dialogue: 0,0:00:21.00,0:00:37.00,Default,,0,0,0,,{\pos(1380,70)\fnConsolas\fs27\b0\c&HFECDBB&\fad(180,100)}03 / 06
+Dialogue: 0,0:00:21.00,0:00:37.00,Default,,0,0,0,,{\pos(115,375)\fnConsolas\fs35\b0\c&HFECDBB&\fad(180,100)}SDK 0.1.26    /    native    /    session cf6469448d02
+Dialogue: 0,0:00:22.00,0:00:37.00,Default,,0,0,0,,{\pos(115,452)\fnConsolas\fs32\b0\c&HFFFFFF&\fad(180,100)}19.83s    read_issue       issue.md
+Dialogue: 0,0:00:24.60,0:00:37.00,Default,,0,0,0,,{\pos(115,516)\fnConsolas\fs32\b0\c&HFFFFFF&\fad(180,100)}21.70s    read_source      orders.py
+Dialogue: 0,0:00:27.20,0:00:37.00,Default,,0,0,0,,{\pos(115,580)\fnConsolas\fs32\b0\c&HFFFFFF&\fad(180,100)}24.23s    apply_patch      Applied. Call run_tests now.
+Dialogue: 0,0:00:29.80,0:00:37.00,Default,,0,0,0,,{\pos(115,644)\fnConsolas\fs32\b0\c&HCCF697&\fad(180,100)}27.34s    run_tests        PASS 4/4
+Dialogue: 0,0:00:33.00,0:00:37.00,Default,,0,0,0,,{\pos(115,710)\fnConsolas\fs30\b0\c&HD5C9C4&\fad(180,100)}11 model calls    /    1 patch    /    43.45 seconds
+Dialogue: 0,0:00:37.00,0:00:49.00,Default,,0,0,0,,{\pos(110,165)\fnSegoe UI\fs69\b1\c&HFFFFFF&\fad(180,100)}One change in orders.py
+Dialogue: 0,0:00:37.00,0:00:49.00,Default,,0,0,0,,{\pos(114,265)\fnSegoe UI\fs36\b0\c&HD5C9C4&\fad(180,100)}Sorting only by price lets Python preserve the original order for equal prices.
+Dialogue: 0,0:00:37.00,0:00:49.00,Default,,0,0,0,,{\pos(1380,70)\fnConsolas\fs27\b0\c&HFECDBB&\fad(180,100)}04 / 06
+Dialogue: 0,0:00:37.00,0:00:49.00,Default,,0,0,0,,{\pos(115,390)\fnConsolas\fs35\b0\c&HFFFFFF&\fad(180,100)} def sort_orders(orders):
+Dialogue: 0,0:00:38.50,0:00:49.00,Default,,0,0,0,,{\pos(115,474)\fnConsolas\fs32\b0\c&HBCA6FF&\fad(180,100)}-    return sorted(orders, key=lambda order: (order["price"], order["id"]))
+Dialogue: 0,0:00:40.50,0:00:49.00,Default,,0,0,0,,{\pos(115,548)\fnConsolas\fs32\b0\c&HCCF697&\fad(180,100)}+    return sorted(orders, key=lambda order: order["price"])
+Dialogue: 0,0:00:43.00,0:00:49.00,Default,,0,0,0,,{\pos(115,665)\fnConsolas\fs35\b0\c&HCCF697&\fad(180,100)}Docker   /   unchanged tests   /   4 of 4 passed
+Dialogue: 0,0:00:49.00,0:01:04.00,Default,,0,0,0,,{\pos(110,165)\fnSegoe UI\fs69\b1\c&HFFFFFF&\fad(180,100)}Verify the merge, then decide
+Dialogue: 0,0:00:49.00,0:01:04.00,Default,,0,0,0,,{\pos(114,265)\fnSegoe UI\fs36\b0\c&HD5C9C4&\fad(180,100)}The local reviewer approves the patch. Docker retests the merged code.
+Dialogue: 0,0:00:49.00,0:01:04.00,Default,,0,0,0,,{\pos(1380,70)\fnConsolas\fs27\b0\c&HFECDBB&\fad(180,100)}05 / 06
+Dialogue: 0,0:00:49.00,0:01:04.00,Default,,0,0,0,,{\pos(115,380)\fnConsolas\fs35\b0\c&HD5C9C4&\fad(180,100)}Head     01da6322907cf672a7f112f394442c97d6f341e1
+Dialogue: 0,0:00:51.00,0:01:04.00,Default,,0,0,0,,{\pos(115,440)\fnConsolas\fs35\b0\c&HFFFFFF&\fad(180,100)}Merge    0a8134ce35106ac95256f7e10b8877c9f4c26319
+Dialogue: 0,0:00:53.00,0:01:04.00,Default,,0,0,0,,{\pos(115,500)\fnConsolas\fs35\b0\c&HCCF697&\fad(180,100)}CI       0a8134ce35106ac95256f7e10b8877c9f4c26319
+Dialogue: 0,0:00:55.00,0:01:04.00,Default,,0,0,0,,{\pos(115,585)\fnConsolas\fs35\b0\c&HCCF697&\fad(180,100)}orders-regression    /    success    /    4 tests
+Dialogue: 0,0:00:58.00,0:01:04.00,Default,,0,0,0,,{\pos(115,673)\fnConsolas\fs35\b0\c&HFECDBB&\fad(180,100)}7 checks passed    /    Eligible for payout (simulation)
+Dialogue: 0,0:01:04.00,0:01:18.00,Default,,0,0,0,,{\pos(110,165)\fnSegoe UI\fs69\b1\c&HFFFFFF&\fad(180,100)}What we learned
+Dialogue: 0,0:01:04.00,0:01:18.00,Default,,0,0,0,,{\pos(114,265)\fnSegoe UI\fs36\b0\c&HD5C9C4&\fad(180,100)}A session can end before the agent calls its first tool.
+Dialogue: 0,0:01:04.00,0:01:18.00,Default,,0,0,0,,{\pos(1380,70)\fnConsolas\fs27\b0\c&HFECDBB&\fad(180,100)}06 / 06
+Dialogue: 0,0:01:04.00,0:01:18.00,Default,,0,0,0,,{\pos(115,390)\fnConsolas\fs35\b0\c&HBCA6FF&\fad(180,100)}Run 39afd5ec    3 model calls    0 tools    No patch
+Dialogue: 0,0:01:06.00,0:01:18.00,Default,,0,0,0,,{\pos(115,470)\fnConsolas\fs35\b0\c&HCCF697&\fad(180,100)}Run cf646944   11 model calls    4 tools    Tests passed
+Dialogue: 0,0:01:09.00,0:01:18.00,Default,,0,0,0,,{\pos(115,585)\fnSegoe UI\fs35\b0\c&HFFFFFF&\fad(180,100)}SDK suggestion: show a structured reason when a run stops before tool use.
+Dialogue: 0,0:01:11.00,0:01:18.00,Default,,0,0,0,,{\pos(115,667)\fnSegoe UI\fs33\b0\c&HD5C9C4&\fad(180,100)}GitHub and payment are simulated. Git and Docker run locally.
