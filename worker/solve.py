@@ -4,6 +4,7 @@ import difflib
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -46,6 +47,11 @@ def valid(source):
 
 
 def test_suite(folder, timeout):
+    # The unprivileged Docker user needs access to the disposable fixture.
+    if sys.platform.startswith("linux"):
+        folder.chmod(0o755)
+        for name in ("orders.py", "test_orders.py"):
+            (folder/name).chmod(0o644)
     cmd = ["docker", "run", "--rm", "--network=none", "--read-only",
            "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=65534",
            "--memory=128m", "--cpus=1", "--pids-limit=32",

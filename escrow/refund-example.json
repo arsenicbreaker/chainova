@@ -1,0 +1,31 @@
+{
+  "scenario": "refund",
+  "localOnly": true,
+  "chainId": 31337,
+  "asset": "dUSD",
+  "amount": 20,
+  "escrow": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+  "token": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "agent": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "treasury": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+  "net": "0.0",
+  "fee": "0.0",
+  "refund": "20.0",
+  "receipts": [
+    {
+      "action": "Approve dUSD",
+      "hash": "0x376c7d5017a6d0db675f9c3b4f753d728ce02cb9fc01498e3f085d636e175a46",
+      "block": 3
+    },
+    {
+      "action": "Fund escrow",
+      "hash": "0x9fa703fec5e1fe43dab4ec30666266c353b5dc62370638dac50492314c2076a0",
+      "block": 4
+    },
+    {
+      "action": "Refund after expiry",
+      "hash": "0xbd9a85476b0b60fd8dbb98cc3c88b25335c383b6a7ea5718e6380d223c9a6884",
+      "block": 6
+    }
+  ]
+}

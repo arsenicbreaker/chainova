@@ -1,0 +1,17 @@
+[Unit]
+Description=Chainova internal OpenMinion worker
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+User=ocean
+WorkingDirectory=/home/ocean/chainova/worker
+Environment=CHAINOVA_INTERNAL_PORT=13010
+EnvironmentFile=/etc/chainova/worker.env
+ExecStart=/home/ocean/chainova/worker/.venv/bin/python web.py
+Restart=on-failure
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

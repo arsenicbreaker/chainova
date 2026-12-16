@@ -1,4 +1,9 @@
 """Loopback-only demo. GitHub is simulated, model and Docker are real."""
+import json
+import os
+import subprocess
+from threading import Lock
+
 import secrets
 import time
 from uuid import UUID
@@ -14,8 +19,10 @@ from backend import PREFIX, create_app
 from claim import run
 from publisher import require
 from solve import ROOT
+from verification import decide
 
-ORIGIN = "http://127.0.0.1:8000"
+PORT = int(os.environ.get("CHAINOVA_INTERNAL_PORT", "8000"))
+ORIGIN = f"http://127.0.0.1:{PORT}"
 DIST = ROOT.parent / "dist"
 
 
@@ -68,18 +75,62 @@ def build():
                                 json=dict(seq=len(b["events"])+1, name="failed",
                                           result=type(error).__name__)).raise_for_status()
 
+    @app.get("/local/model")
+    def model_status():
+        return {"enabled": all(os.environ.get(k,"").strip() for k in
+                ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL"))}
+
     @app.post("/local/start/{bid}", status_code=202)
     def start(bid: UUID, request: Request, tasks: BackgroundTasks):
         if request.headers.get("x-chainova") != "local" or request.headers.get("origin") != ORIGIN:
             raise HTTPException(403, "Local browser required")
         with worker() as client:
             b = client.get("bounties/" + bid.hex)
-            require(b.is_success and b.json()["status"] == "open", "Bounty unavailable")
+            require(b.is_success and b.json()["status"] == "open"
+                    and b.json().get("visitor") == request.headers.get("x-visitor"), "Bounty unavailable")
             result = client.post(f"bounties/{bid.hex}/claim",
                                  headers={"Idempotency-Key": secrets.token_hex(16)})
             require(result.is_success, "Bounty already claimed or expired")
         tasks.add_task(execute, bid.hex, result.json())
         return {"status": "claimed"}
+
+    lab_lock = Lock()
+
+    @app.post("/local/escrow/{scenario}")
+    def escrow_lab(scenario: str, request: Request, bid: UUID | None = None):
+        if request.headers.get("x-chainova") != "local" or request.headers.get("origin") != ORIGIN:
+            raise HTTPException(403, "Local browser required")
+        require(scenario in ("release", "refund"), "Unknown scenario")
+        if not lab_lock.acquire(blocking=False):
+            raise HTTPException(409, "Another escrow demo is running")
+        try:
+            data = dict(scenario=scenario, amount=20)
+            if scenario == "release":
+                require(bid, "Choose a verified local example")
+                with worker() as client:
+                    response = client.get("bounties/" + bid.hex)
+                    require(response.is_success, "Unknown example")
+                    b = response.json()
+                require(b.get("visitor") == request.headers.get("x-visitor"), "Unknown example")
+                require(b.get("simulated") and b.get("review") and b.get("ciHistory")
+                        and not b.get("runningCI"), "Completed local verification required")
+                result = decide(b, b["review"], b["ciHistory"][-1])
+                require(result["decision"] == "eligible" and result == b.get("verification"),
+                        "Evidence changed or incomplete")
+                require(0 < b["reward"] <= 1_000_000, "Amount outside demo range")
+                data.update(amount=b["reward"], session=b["runId"], hash=result["evidenceHash"],
+                            revision=b["review"]["headSha"])
+            output = subprocess.run(["node", "replay.mjs"], cwd=ROOT.parent/"escrow",
+                                    input=json.dumps(data), capture_output=True, text=True, timeout=60,
+                                    env={k:v for k,v in os.environ.items()
+                                         if k in {"PATH", "SYSTEMROOT", "TEMP", "TMP", "USERPROFILE"}})
+            if output.returncode:
+                raise HTTPException(503, "Local EVM unavailable. Check the escrow dependencies.")
+            return json.loads(output.stdout)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise HTTPException(503, "Local Node or Anvil unavailable") from exc
+        finally:
+            lab_lock.release()
 
     @app.get("/index.html")
     def legacy_home():
@@ -98,4 +149,4 @@ def build():
 
 
 if __name__ == "__main__":
-    uvicorn.run(build(), host="127.0.0.1", port=8000)
+    uvicorn.run(build(), host="127.0.0.1", port=PORT)

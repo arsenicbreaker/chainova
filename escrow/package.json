@@ -1,0 +1,12 @@
+{
+  "name": "chainova-local-escrow",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test test.mjs"},
+  "dependencies": {
+    "ethers": "6.17.0",
+    "solc": "0.8.30",
+    "@openzeppelin/contracts": "5.4.0",
+    "@foundry-rs/anvil": "1.7.1"
+  }
+}

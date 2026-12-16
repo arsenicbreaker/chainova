@@ -1,0 +1,44 @@
+{
+  "scenario": "release",
+  "session": "cf6469448d024994aa78acaa0c4d08c6",
+  "hash": "0d925aafaa0a0300bdcf51f7439baab44c1bc12b8a655a2d241df19313b8d746",
+  "revision": "01da6322907cf672a7f112f394442c97d6f341e1",
+  "localOnly": true,
+  "chainId": 31337,
+  "asset": "dUSD",
+  "amount": 25,
+  "escrow": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+  "token": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "agent": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "treasury": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+  "net": "24.5",
+  "fee": "0.5",
+  "refund": "0.0",
+  "receipts": [
+    {
+      "action": "Approve dUSD",
+      "hash": "0xa576599d08c7b64eab7223d1e27a61dd36997f85d7072d8a73068cf7dace89d8",
+      "block": 3
+    },
+    {
+      "action": "Fund escrow",
+      "hash": "0xe8d59078d2037b3bcf77238f8525b466bce486daac5bd6b38356d3bf3a0360bf",
+      "block": 4
+    },
+    {
+      "action": "Register revision",
+      "hash": "0xee102ef7dd5f30d38ebc50d38db531dab3b63b1f1ba1f9a529d68d2635f4483a",
+      "block": 5
+    },
+    {
+      "action": "Verify evidence",
+      "hash": "0x613facfa99496979cb4cd766a866bafeb3af8a4b2637f6e25818427eea04d5de",
+      "block": 6
+    },
+    {
+      "action": "Release",
+      "hash": "0x73ce9bcb22d5278502c4a34b3645e07016eea10ef7ffd3a4015445ef0920ea25",
+      "block": 7
+    }
+  ]
+}

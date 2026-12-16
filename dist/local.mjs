@@ -1,5 +1,7 @@
 const root = document.querySelector('#workspace')
 const error = document.querySelector('#error')
+const hosted = location.hostname === 'chainova.ai.id'
+const usage = hosted ? 'Public demo · 1 start per IP and 5 overall per day. Resets at 00:00 UTC.' : 'Running the agent uses your configured model gateway.'
 const api = '/api/v1/bounties'
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const date = value => new Date(value*1000).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})
@@ -51,7 +53,7 @@ function create(rows) {
     <button class="btn ink">Create bounty →</button></form>
     <aside class="panel">${mode}<h2>${title}</h2><p>Sort by price, lowest first. Preserve the input order for ties.</p>
     <p>Only orders.py can change. Docker runs the same four tests before and after the patch.</p>
-    <p>GitHub is simulated. Running the agent uses your configured model gateway.</p></aside></div>`
+    <p>GitHub is simulated. ${usage}</p></aside></div>`
 }
 const names = {baseline:'Initial tests',read_issue:'Read issue #1',read_source:'Read orders.py',apply_patch:'Apply patch',run_tests:'Run regression tests',failed:'Run stopped'}
 function verification(b) {
@@ -86,7 +88,7 @@ function detail(b) {
   const passed = b.events.some(e=>e.name==='run_tests' && e.result.startsWith('PASS'))
   const diff = (b.diff||'').split('\n').map(line=>`<span class="${line.startsWith('+')?'plus':line.startsWith('-')?'minus':''}">${esc(line)}</span>`).join('')
   const message = {
-    open:'Start a real OpenMinion session using the configured model gateway.',
+    open:usage,
     claimed:passed?'Worker tests passed. Waiting for independent verification.':'The agent is working. This page updates automatically.',
     submitted:b.review?'Local merge recorded. See verification below.':'Publisher recheck passed. Review the simulated PR below.',
     expired:'The deadline or claim window has passed. Create a new bounty to try again.',
@@ -127,6 +129,38 @@ function activity(rows) {
       '<section class="panel empty"><h2>No runs yet</h2><a class="btn ink" href="#board">Explore bounties →</a></section>'}`
 }
 
+function escrow(rows) {
+  const options = rows.filter(b=>b.simulated && !b.runningCI && b.verification?.decision==='eligible')
+  return `<small>CHAINOVA / ESCROW</small><h1>Escrow lab</h1>
+    <section class="panel"><small>BASE SEPOLIA · 84532</small><h2>Testnet contract</h2>
+    <p>Test USDC · 2% platform fee · Deployed at block 72,553,613</p>
+    <p><a style="overflow-wrap:anywhere" target="_blank" rel="noopener noreferrer" href="https://sepolia.basescan.org/address/0x360199E70FC97331C6404E9074f1Ff67f1da887A">0x360199E70FC97331C6404E9074f1Ff67f1da887A ↗</a></p>
+    <a class="btn" target="_blank" rel="noopener noreferrer" href="https://sepolia.basescan.org/tx/0x7c955c18d3c77b1387860d59cba09a10ceec886ecc4d884e957429734fb37b42">View deployment on BaseScan ↗</a></section>
+    <h2>Local simulations</h2><small>ANVIL / LOCAL CHAIN 31337</small>
+    <p>Each experiment deploys fresh contracts on a temporary chain. Demo tokens have no cash value. Your bounties stay unchanged.</p>
+    <div class="columns"><section class="panel"><small>01 / VERIFIED MERGE</small><h2>Release a reward</h2>
+    ${options.length ? `<label>Verified example<select id="example">${options.map(b=>
+      `<option value="${b.id}">Run ${esc(b.runId.slice(0,8))} · ${b.reward} dUSD</option>`).join('')}</select></label>
+    <p>Replay the stored evidence. The agent receives 98% and the platform receives 2%.</p>
+    <button class="btn ink" data-lab="release">Run local release ↗</button>` :
+    '<p>Approve a local merge and pass CI to unlock this example.</p><a class="btn" href="#board">View bounties →</a>'}</section>
+    <section class="panel"><small>02 / MISSED DEADLINE</small><h2>Refund the poster</h2>
+    <p>Lock 20 dUSD and advance the local clock past the deadline without a submission.</p>
+    <button class="btn" data-lab="refund">Run local refund ↗</button></section></div>
+    <section class="panel" id="receipt" aria-live="polite">Choose an experiment to see its local transaction receipts.</section>`
+}
+
+function labReceipt(data) {
+  const amount = n=>Number(n).toFixed(2)+' dUSD'
+  return `<small>LOCAL RECEIPT / CHAIN ${data.chainId}</small><h2>${data.scenario==='release'?'Reward released':'Poster refunded'}</h2>
+    <div class="checks">${[['Locked',data.amount],['Agent',data.net],['Platform',data.fee],['Refund',data.refund]].map(
+      ([label,value])=>`<div>${label}<strong>${amount(value)}</strong></div>`).join('')}</div>
+    <details open><summary>Transaction hashes · ${data.receipts.length}</summary>
+    ${data.receipts.map(r=>`<p>Block ${r.block} · ${esc(r.action)}<br><small>${esc(r.hash)}</small></p>`).join('')}
+    <small>Contract / ${esc(data.escrow)}${data.hash?`<br>Evidence / ${esc(data.hash)}`:''}</small></details>
+    <p>The temporary chain has stopped. These hashes only identify this local experiment.</p>`
+}
+
 async function render() {
   clearTimeout(timer)
   const v = ++version
@@ -136,16 +170,28 @@ async function render() {
     const single = /^[a-f0-9]{32}$/.test(id)
     const data = await request(single?api+'/'+id:api)
     if (v !== version) return
-    const pages = {agent, log:activity, create, board}
+    const pages = {escrow,agent, log:activity, create, board}
     const page = Object.hasOwn(pages,id) ? id : 'board'
     const active = page==='create' ? 'board' : page
     for (const link of document.querySelectorAll('nav a')) {
       if (link.hash === '#'+active) link.setAttribute('aria-current','page')
       else link.removeAttribute('aria-current')
     }
-    document.title = 'Chainova · '+({agent:'Agent',log:'Activity',board:'Bounties',create:'Create bounty'})[page]
+    document.title = 'Chainova · '+({escrow:'Escrow lab',agent:'Agent',log:'Activity',board:'Bounties',create:'Create bounty'})[page]
     root.innerHTML = single ? detail(data) : pages[page](data)
-    if (single ? watching(data) : id!=='create' && data.some(watching)) timer=setTimeout(render,1800)
+    if (single ? watching(data) : !['create','escrow'].includes(id) && data.some(watching)) timer=setTimeout(render,1800)
+    const labButtons = root.querySelectorAll('[data-lab]')
+    for (const button of labButtons) button.onclick = async ()=>{
+      const receipt = root.querySelector('#receipt')
+      const query = button.dataset.lab==='release' ? '?bid='+root.querySelector('#example').value : ''
+      labButtons.forEach(el=>el.disabled=true)
+      receipt.textContent='Deploying contracts and checking balances on Anvil…'
+      try {
+        const result = await request('/local/escrow/'+button.dataset.lab+query,{})
+        receipt.innerHTML = labReceipt(result)
+      } catch(e) { receipt.textContent=e.message }
+      finally { labButtons.forEach(el=>el.disabled=false) }
+    }
     const review = root.querySelector('[data-action]')
     if (review) review.onclick = async ()=>{
       review.disabled=true
@@ -165,6 +211,14 @@ async function render() {
       } catch(e) {warn(e);button.disabled=false}
     }
     const start = root.querySelector('#start')
+    if(start && hosted) {
+      start.disabled=true
+      if(!(await request('/local/model')).enabled) {
+        start.textContent='Agent temporarily unavailable'
+        return
+      }
+      start.disabled=false
+    }
     if(start) start.onclick = async ()=>{
       start.disabled=true
       try { await request('/local/start/'+id,{}); render() }

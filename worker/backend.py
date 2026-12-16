@@ -111,14 +111,18 @@ def create_app(github, db, keys, branch):
     @app.get(PREFIX + "/bounties")
     def listing(request: Request, status: str = "", repo: str = "", mode: str = ""):
         with transaction(request) as (con, _):
-            return [b for b in all_rows(con) if b["repo"] == github.repo and
+            return [b for b in all_rows(con) if b.get("visitor") == request.headers.get("x-visitor")
+                    and b["repo"] == github.repo and
                     (not status or b["status"] == status) and (not repo or b["repo"] == repo)
                     and (not mode or b["mode"] == mode)]
 
     @app.get(PREFIX + "/bounties/{bid}")
     def detail(request: Request, bid: str):
         with transaction(request) as (con, _):
-            return find(con, bid)
+            b = find(con, bid)
+            if request.headers.get("x-visitor") and request.headers["x-visitor"] != b.get("visitor"):
+                raise HTTPException(404, "Unknown bounty")
+            return b
 
     @app.post(PREFIX + "/bounties")
     def create(request: Request, data: Bounty, idempotency_key: str = Header()):
@@ -128,7 +132,8 @@ def create_app(github, db, keys, branch):
             match = re.fullmatch(re.escape(f"https://github.com/{github.repo}/issues/") + r"([1-9]\d*)", data.issueUrl)
             require(match and data.branch == branch and data.deadline.timestamp() > time.time(), "Invalid demo bounty")
             terminal = {"failed", "submitted"} if getattr(github, "local", False) else {"failed"}
-            require(not any(b["issueUrl"] == data.issueUrl and b["status"] not in terminal
+            owner = request.headers.get("x-visitor")
+            require(not any(b.get("visitor") == owner and b["issueUrl"] == data.issueUrl and b["status"] not in terminal
                             and b.get("expires" if b["status"] == "claimed" else "deadline", b["deadline"]) > time.time()
                             for b in all_rows(con)), "Duplicate bounty")
             number = int(match[1])
@@ -136,6 +141,8 @@ def create_app(github, db, keys, branch):
             res.update(id=uuid.uuid4().hex, issueUrl=data.issueUrl, repo=github.repo, branch=branch,
                        number=number, reward=data.reward, deadline=data.deadline.timestamp(),
                        status="open", mode="simulation", events=[])
+            if owner:
+                res["visitor"] = owner
             save(con, res)
             return res
 
@@ -208,6 +215,7 @@ def create_app(github, db, keys, branch):
                 if res:
                     return res
                 b = find(con, bid)
+                require(b.get("visitor") == request.headers.get("x-visitor"), "Unknown submission")
                 require(b["status"] == "submitted" and b.get("simulated"), "No local submission")
                 if action == "merge":
                     merge_local(b)

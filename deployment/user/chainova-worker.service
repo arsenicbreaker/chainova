@@ -1,0 +1,17 @@
+[Unit]
+Description=Chainova internal OpenMinion worker
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/.local/share/chainova/current/worker
+Environment=CHAINOVA_INTERNAL_PORT=13010
+EnvironmentFile=%h/.config/chainova/worker.env
+ExecStart=%h/.local/share/chainova/current/.venv/bin/python web.py
+Restart=on-failure
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

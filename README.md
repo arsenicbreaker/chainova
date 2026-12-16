@@ -57,3 +57,22 @@ For one model-backed repair, run `.venv/Scripts/python solve.py`. For three inde
 - The earlier Chainova browser simulation and seven engine tests predate this integration. Baseline commit 9ded1a7. The Python worker, model tests, local API, evidence viewer and isolated merge verification were added later.
 - The validator accepts one function in a fixed fixture. Passing this suite gives evidence about those four cases only. The verifier trusts the local machine. Public GitHub review, signed webhooks, GitHub Actions and on-chain settlement remain outside this demonstration.
 - Third-party dependencies are pinned in [requirements.lock](worker/requirements.lock). The bundled Manrope font has its own [license](dist/fonts/OFL-Manrope.txt).
+## Optional local escrow lab
+
+Use Node.js 22 with npm. From the repository root:
+
+```powershell
+cd escrow
+npm ci --ignore-scripts
+npm test
+```
+
+The local MergeEscrow variant in [the contract source](escrow/MergeEscrow.sol) and the [lab runner](escrow/chain.mjs) require chain ID 31337. The runner uses the platform-specific Anvil binary from the locked dependencies, starts a fresh chain on loopback and stops it after every experiment. No wallet, external RPC or network fee is required. The test token dUSD has six decimals and no cash value.
+
+With the web server running, open [Escrow](http://127.0.0.1:8000/local.html#escrow). The refund experiment needs no previous session. The release experiment requires an eligible local example in SQLite. The server recomputes eligibility from the stored review and latest CI evidence before passing a snapshot to the separate lab. The lab creates a new escrow with that amount and evidence. It never settles the original simulated bounty.
+
+- [Release example](escrow/release-example.json) · 25 dUSD split between a fixed agent (24.50) and treasury (0.50). The contract rounds the 2% fee down to micro-units.
+- [Refund example](escrow/refund-example.json) · 20 dUSD returned to the poster after expiry with no submission.
+- A timely submission needs a final rejection and a 24-hour window after the deadline for a refund. Missing evidence leaves the deposit locked. Only the trusted local verifier may submit a revision or attest to a decision.
+
+Receipts are local snapshots. Each replay starts a new chain, so its transaction hashes cannot be looked up on a public explorer. The contracts are unaudited. The lab always uses local tokens. The separate BaseSepoliaEscrow build accepts only chain 84532 and pins the Circle test token. See [deployment notes](DEPLOY.md).

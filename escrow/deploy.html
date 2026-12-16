@@ -1,0 +1,15 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chainova · Base Sepolia</title>
+<style>body{margin:6vh auto;max-width:680px;padding:20px;background:#f4f1fa;color:#191324;font:16px/1.6 system-ui}main{padding:6%;background:white;border-radius:24px}small{color:#6935ac;font-weight:bold}h1{letter-spacing:-.05em}button{font:inherit;padding:12px;border-radius:12px;background:#211930;color:white;border:0;cursor:pointer}button:disabled{opacity:.45}p,output{overflow-wrap:anywhere}output{display:block;margin:18px 0;white-space:pre-wrap}</style>
+<main><small>CHAINOVA / BASE SEPOLIA · 84532</small><h1>Deploy escrow testnet</h1>
+<p>Transaksi ini hanya membuat kontrak. Gas memakai ETH uji. Tidak ada persetujuan transfer USDC.</p>
+<p>USDC uji · 0x036CbD53842c5426634e7929541eC2318f3dCF7e</p>
+<p id="hint" role="status">Memuat koneksi wallet… Jika pesan ini tetap muncul, muat ulang halaman di Chrome atau Edge dengan ekstensi wallet aktif.</p>
+<label id="picker" hidden>Pilih wallet <select id="wallet"></select></label>
+<button id="connect" disabled>Hubungkan wallet</button>
+<button id="switchNetwork" hidden>Pindah ke Base Sepolia</button>
+<output id="status" aria-live="polite"></output><p id="account"></p>
+<p>Wallet yang dipilih menjadi verifier dan penerima biaya 2%. Alamat ini permanen untuk kontrak ini. Untuk mengganti peran, deploy kontrak baru. Kontrak belum diaudit.</p>
+<button id="deploy" disabled>Periksa transaksi di wallet</button>
+<a id="explorer" rel="noreferrer" target="_blank"></a></main>
+<script type="module" src="/wallet.js"></script></html>

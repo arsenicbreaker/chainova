@@ -1,0 +1,19 @@
+[Unit]
+Description=Chainova public gateway
+After=network.target chainova-worker.service
+Wants=chainova-worker.service
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/.local/share/chainova/current/worker
+EnvironmentFile=%h/.config/chainova/gateway.env
+Environment=CHAINOVA_PER_IP=1
+Environment=CHAINOVA_TOTAL=5
+ExecStart=%h/.local/share/chainova/current/.venv/bin/python -m uvicorn public_gateway:build --factory --host 127.0.0.1 --port 3010 --no-proxy-headers
+Restart=on-failure
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

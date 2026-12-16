@@ -62,3 +62,6 @@ pre span{display:block;width:max-content;min-width:100%}
 .review details{margin-top:20px}
 .review summary{cursor:pointer;font-weight:700;color:var(--a)}
 .review details h3{padding-top:18px}
+#workspace #example{width:100%;padding:12px;border-radius:12px;border:1px solid var(--edge);background:white;margin-top:8px}
+#workspace #receipt h2,#workspace .columns h2{margin-top:10px}
+#workspace #receipt summary{cursor:pointer;color:var(--a);font-weight:700}
