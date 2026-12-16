@@ -1,0 +1,27 @@
+.wallet-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#wallet-open{color:var(--a);border-color:#d6c5eb;background:#faf7ff}
+#wallet-panel{width:min(420px,92vw);border:1px solid var(--edge);border-radius:24px;padding:26px;color:var(--ink);box-shadow:var(--shadow)}
+#wallet-panel::backdrop{background:#21183166}
+#wallet-panel [hidden]{display:none}
+#wallet-panel form{float:right}
+#wallet-panel form button{padding:0;width:36px;min-height:36px;font-size:20px}
+#wallet-panel small{color:var(--a);font-size:11px;letter-spacing:.09em;font-weight:750}
+#wallet-panel h2{margin:14px 0;font-size:25px}
+#wallet-panel p{overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+#wallet-panel .wallet-info{font-size:12px;color:var(--mute);margin:20px 0 0;border-top:1px solid var(--edge);padding-top:14px}
+#wallet-list{display:grid;gap:8px}
+#wallet-panel .btn{margin-top:5px}
+@media(max-width:1170px){
+ .shell>header:has(.wallet-actions){display:grid;grid-template-columns:1fr auto;gap:12px}
+ .shell>header:has(.wallet-actions) nav{grid-area:2/1/3/-1;justify-content:space-between}
+}
+@media(max-width:660px){
+ .wallet-actions .topbtn span{display:none}
+ .wallet-actions .btn{padding:6px 10px;font-size:12px;min-height:36px}
+}
+@media(max-width:510px){
+ .shell>header:has(.wallet-actions){grid-template-columns:minmax(0,1fr) auto}
+ .wallet-actions{display:contents}
+ #wallet-open{grid-area:3/1/4/-1;white-space:normal;overflow-wrap:anywhere}
+ .wallet-actions .topbtn span{display:inline}
+}

@@ -4,11 +4,27 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chainova · Local bounties</title>
 <link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wallet.css">
 </head>
 <body><div class="shell">
 <header><a class="brand" href="/"><span class="brandicon"><i></i><i></i></span>chainova<span class="period">.</span></a>
 <nav aria-label="Main navigation"><a href="/">Home</a><a href="/local.html#board">Bounties</a><a href="/local.html#agent">Agent</a><a href="/local.html#log">Activity</a><a href="/local.html#escrow">Escrow</a></nav>
-<a class="btn ink topbtn" href="/local.html#create">Create bounty ＋</a></header>
+<div class="wallet-actions">
+<button class="btn" id="wallet-open" aria-haspopup="dialog">Connect wallet</button>
+<a class="btn ink topbtn" aria-label="Create bounty" href="/local.html#create"><span>Create bounty</span> ＋</a></div></header>
+<dialog id="wallet-panel" aria-labelledby="wallet-title">
+<form method="dialog"><button aria-label="Close wallet panel" class="btn">×</button></form>
+<small>BASE SEPOLIA · TESTNET</small>
+<h2 id="wallet-title">Connect wallet</h2>
+<p id="wallet-address"></p>
+<p id="wallet-note" role="status"></p>
+<div id="wallet-list"></div>
+<button class="btn ink" id="wallet-switch" hidden>Switch to Base Sepolia</button>
+<button class="btn" id="wallet-refresh" hidden>Refresh balance</button>
+<button class="btn" id="wallet-disconnect" hidden>Disconnect</button>
+<p class="wallet-info">Read-only balance check. Demo bounties do not lock funds or request token approvals.</p>
+</dialog>
+<script type="module" src="/wallet.mjs"></script>
 <main id="workspace"></main><p role="alert" id="error" hidden></p>
 <footer><span>CHAINOVA / LOCAL WORKSPACE</span><span>Simulation · No funds locked</span></footer>
 </div><script type="module" src="/entry.mjs"></script></body></html>
