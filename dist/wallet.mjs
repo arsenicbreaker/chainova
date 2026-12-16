@@ -4,6 +4,8 @@ const ui=name=>document.getElementById('wallet-'+name)
 const choices=new Map()
 const key='chainova.wallet.provider'
 let active,revision=0,busy=false,preferred
+export const currentProvider=()=>active
+export const updateBalance=()=>active && refresh()
 try{preferred=localStorage.getItem(key)}catch{}
 function remember(id){
   preferred=id

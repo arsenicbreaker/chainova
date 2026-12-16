@@ -1,3 +1,4 @@
+import {bindFunding,fundingPanel,setupForm,getTerms} from './funding-ui.mjs'
 const root = document.querySelector('#workspace')
 const error = document.querySelector('#error')
 const hosted = location.hostname === 'chainova.ai.id'
@@ -34,24 +35,26 @@ function badge(b) {
 }
 function board(rows) {
   return `<section class="lead"><div><small>OPENMINION / LOCAL WORKSPACE</small><h1>Bounties</h1>
-    <p>Run a coding agent on a sample issue and inspect its patch.</p>${mode}</div>
+    <p>Run a coding agent on a sample issue and inspect its patch. GitHub is simulated.</p></div>
     <div class="visual" aria-hidden="true"><b></b><b></b><b></b><span class="face"><i></i><i></i></span></div></section>
     <div class="line"><h2>All bounties · ${rows.length}</h2><span>demo/orders &nbsp; / &nbsp; demo</span></div>
-    ${rows.length ? rows.reverse().map(b=>`<a class="panel row" href="#${b.id}"><div><small>DEMO/ORDERS #1 · ${date(b.deadline)}</small><h3>${title}</h3></div>${badge(b)}<strong>${b.reward} USDC ↗</strong></a>`).join('') :
+    ${rows.length ? rows.reverse().map(b=>`<a class="panel row" href="#${b.id}"><div><small>${b.escrow?"BASE SEPOLIA":"SIMULATION"} · DEMO/ORDERS #1 · ${date(b.deadline)}</small><h3>${title}</h3></div>${badge(b)}<strong>${b.reward} USDC ↗</strong></a>`).join('') :
     '<section class="panel empty"><h2>Start with the sorting bug</h2><p>Two tests fail when orders share a price. Let OpenMinion try a fix.</p><a class="btn ink" href="#create">Create first bounty ↗</a></section>'}`
 }
 function create(rows) {
-  const active = rows.find(b=>['open','claimed'].includes(state(b)))
-  if (active) return back+`<section class="panel"><h2>Issue #1 already has an active bounty</h2><a class="btn ink" href="#${active.id}">View bounty →</a></section>`
+
+
   const d = new Date(Date.now()+86400000)
   const deadline = new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
   return back+`<h1>Create bounty</h1><div class="columns"><form class="panel" id="create">
     <label>Demo issue<input readonly value="https://github.com/demo/orders/issues/1"></label>
     <label>Target branch<input readonly value="demo"></label>
-    <label>Simulated reward (USDC)<input name="reward" type="number" min="1" max="1000000" required value="25"></label>
+    <label>Funding<select name="funding"><option value="demo">Simulation · no token transfer</option><option value="base">Base Sepolia · test USDC</option></select></label>
+    <label id="payee" hidden>Agent payout address<input name="agent" placeholder="0x…" autocomplete="off" pattern="0x[0-9a-fA-F]{40}"></label>
+    <label>Reward (USDC)<input name="reward" type="number" min="1" max="1000000" required value="25"></label>
     <label>Deadline (local time)<input name="deadline" type="datetime-local" required value="${deadline}"></label>
     <button class="btn ink">Create bounty →</button></form>
-    <aside class="panel">${mode}<h2>${title}</h2><p>Sort by price, lowest first. Preserve the input order for ties.</p>
+    <aside class="panel"><div id="terms">${mode}</div><h2>${title}</h2><p>Sort by price, lowest first. Preserve the input order for ties.</p>
     <p>Only orders.py can change. Docker runs the same four tests before and after the patch.</p>
     <p>GitHub is simulated. ${usage}</p></aside></div>`
 }
@@ -99,8 +102,9 @@ function detail(b) {
     <div class="trail">${b.events.map(e=>`<div><strong>${names[e.name]}</strong><time>${e.seconds == null?'':e.seconds.toFixed(1)+'s'}</time><p>${esc(e.result)}</p></div>`).join('') || (s==='claimed'?'Starting OpenMinion…':'No activity yet.')}</div>
     ${b.runId?`<small>RUN / ${esc(b.runId)}</small>`:''}</section>
     <section class="panel"><h2>Regression tests</h2><div class="scores"><div>Before <b>${b.events.some(e=>e.name==='baseline')?'2 / 4':'—'}</b></div><div>After <b>${passed?'4 / 4':b.events.some(e=>e.name==='run_tests')?'Failed':'—'}</b></div></div></section></div>
-    <aside class="panel">${mode}<h2>${b.reward} USDC</h2><p>Deadline · ${date(b.deadline)}</p><p role="status">${message}</p>
-    ${s==='open'?'<button class="btn ink" id="start">Run agent ↗</button>':['expired','failed'].includes(s)?'<a class="btn ink" href="#create">Create new bounty</a>':''}</aside></div>
+    <aside class="panel">${b.escrow?'<small>BASE SEPOLIA · TEST USDC</small>':mode}<h2>${b.reward} USDC</h2><p>Deadline · ${date(b.deadline)}</p><p role="status">${message}</p>
+    ${b.escrow?fundingPanel(b):''}
+    ${s==='open'?'<button class="btn ink" id="start" disabled>Run agent ↗</button>':['expired','failed'].includes(s)?'<a class="btn ink" href="#create">Create new bounty</a>':''}</aside></div>
     <section class="panel"><h2>Patch · orders.py</h2>${b.diff?`<pre>${diff}</pre>`:'<p>The diff appears after the publisher verifies the patch.</p>'}</section>${verification(b)}`
 }
 function agent(rows) {
@@ -201,17 +205,20 @@ async function render() {
       } catch(e) {warn(e);review.disabled=false}
     }
     const form = root.querySelector('form')
+    if(form) setupForm(form,data.filter(b=>['open','claimed'].includes(state(b))),mode)
     if(form) form.onsubmit = async e=>{
       e.preventDefault()
       const button = form.querySelector('button')
       button.disabled = true
       try {
-        const b = await request(api,{issueUrl:'https://github.com/demo/orders/issues/1',branch:'demo',reward:+form.reward.value,deadline:new Date(form.deadline.value).toISOString()})
+        const terms=await getTerms(form)
+        const b = await request(api,{...terms,issueUrl:'https://github.com/demo/orders/issues/1',branch:'demo',reward:+form.reward.value,deadline:new Date(form.deadline.value).toISOString()})
         location.hash = b.id
       } catch(e) {warn(e);button.disabled=false}
     }
     const start = root.querySelector('#start')
-    if(start && hosted) {
+    if(single && data.escrow) bindFunding(root,data,start,hosted)
+    if(start && hosted && !data.escrow) {
       start.disabled=true
       if(!(await request('/local/model')).enabled) {
         start.textContent='Agent temporarily unavailable'
@@ -219,6 +226,7 @@ async function render() {
       }
       start.disabled=false
     }
+    if(start&&!hosted&&!data.escrow)start.disabled=false
     if(start) start.onclick = async ()=>{
       start.disabled=true
       try { await request('/local/start/'+id,{}); render() }

@@ -5,6 +5,15 @@
 <title>Chainova · Local bounties</title>
 <link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/wallet.css">
+<style>
+#workspace #payee[hidden],#workspace #fund [hidden]{display:none}
+#workspace #create select{display:block;width:100%;padding:12px;margin-top:6px;border:1px solid var(--edge);border-radius:12px;background:white;color:inherit;font-weight:500}
+#workspace #terms a{display:block;margin-top:12px}
+#workspace #fund{overflow-wrap:anywhere;border-top:1px solid var(--edge);margin:18px 0;padding-top:16px}
+#workspace #fund p{font-size:13px;margin:6px 0 16px}
+#workspace #fund strong,#workspace #proof{display:block;margin:14px 0}
+#workspace #fund button{margin:4px 4px 4px 0}
+</style>
 </head>
 <body><div class="shell">
 <header><a class="brand" href="/"><span class="brandicon"><i></i><i></i></span>chainova<span class="period">.</span></a>
@@ -22,9 +31,9 @@
 <button class="btn ink" id="wallet-switch" hidden>Switch to Base Sepolia</button>
 <button class="btn" id="wallet-refresh" hidden>Refresh balance</button>
 <button class="btn" id="wallet-disconnect" hidden>Disconnect</button>
-<p class="wallet-info">Read-only balance check. Demo bounties do not lock funds or request token approvals.</p>
+<p class="wallet-info">Connecting only reads balances. Testnet funding requires separate wallet confirmations.</p>
 </dialog>
 <script type="module" src="/wallet.mjs"></script>
 <main id="workspace"></main><p role="alert" id="error" hidden></p>
-<footer><span>CHAINOVA / LOCAL WORKSPACE</span><span>Simulation · No funds locked</span></footer>
+<footer><span>CHAINOVA / DEMO WORKSPACE</span><span>Simulated GitHub · Optional Base Sepolia escrow</span></footer>
 </div><script type="module" src="/entry.mjs"></script></body></html>

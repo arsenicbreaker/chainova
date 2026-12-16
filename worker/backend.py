@@ -30,6 +30,8 @@ class Bounty(Body):
     branch: str
     reward: int = Field(gt=0)
     deadline: AwareDatetime
+    poster: str | None = Field(default=None, pattern=r"^0x[0-9a-fA-F]{40}$")
+    agent: str | None = Field(default=None, pattern=r"^0x[0-9a-fA-F]{40}$")
 
 
 class Event(Body):
@@ -133,7 +135,14 @@ def create_app(github, db, keys, branch):
             require(match and data.branch == branch and data.deadline.timestamp() > time.time(), "Invalid demo bounty")
             terminal = {"failed", "submitted"} if getattr(github, "local", False) else {"failed"}
             owner = request.headers.get("x-visitor")
+            if data.poster or data.agent:
+                require(getattr(github, "local", False) and data.poster and data.agent
+                        and int(data.poster, 16) and int(data.agent, 16)
+                        and data.agent.lower() != "0x360199e70fc97331c6404e9074f1ff67f1da887a"
+                        and data.reward <= 1_000_000 and not data.deadline.microsecond,
+                        "Invalid Base Sepolia terms")
             require(not any(b.get("visitor") == owner and b["issueUrl"] == data.issueUrl and b["status"] not in terminal
+                            and bool(b.get("escrow")) == bool(data.poster)
                             and b.get("expires" if b["status"] == "claimed" else "deadline", b["deadline"]) > time.time()
                             for b in all_rows(con)), "Duplicate bounty")
             number = int(match[1])
@@ -143,6 +152,9 @@ def create_app(github, db, keys, branch):
                        status="open", mode="simulation", events=[])
             if owner:
                 res["visitor"] = owner
+            if data.poster:
+                res.update(mode="testnet", escrow=dict(poster=data.poster.lower(), agent=data.agent.lower(),
+                           key="0x"+res["id"].zfill(64)))
             save(con, res)
             return res
 

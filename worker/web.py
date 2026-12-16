@@ -26,6 +26,24 @@ ORIGIN = f"http://127.0.0.1:{PORT}"
 DIST = ROOT.parent / "dist"
 
 
+def check_funding(b):
+    terms = b["escrow"]
+    expected = [int(terms["poster"], 16), int(terms["agent"], 16),
+                int(b["deadline"]), b["reward"] * 10**6, 1, 0, 0]
+    call = {"to": "0x360199E70FC97331C6404E9074f1Ff67f1da887A",
+            "data": "0xbf5522da" + terms["key"][2:]}
+    try:
+        response = httpx.post("https://base-sepolia-rpc.publicnode.com", timeout=10,
+                              json={"jsonrpc":"2.0","id":1,"method":"eth_call","params":[call,"latest"]})
+        raw = response.raise_for_status().json()["result"]
+        if not isinstance(raw, str) or len(raw) != 450 or not raw.startswith("0x"):
+            raise ValueError()
+        actual = [int(raw[i:i+64], 16) for i in range(2,450,64)]
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        raise HTTPException(503, "Could not verify Base Sepolia escrow")
+    require(actual == expected, "Fund this bounty on Base Sepolia first")
+
+
 class LocalRepo:
     repo = "demo/orders"
     actor = "OpenMinion"
@@ -88,6 +106,8 @@ def build():
             b = client.get("bounties/" + bid.hex)
             require(b.is_success and b.json()["status"] == "open"
                     and b.json().get("visitor") == request.headers.get("x-visitor"), "Bounty unavailable")
+            if b.json().get("escrow"):
+                check_funding(b.json())
             result = client.post(f"bounties/{bid.hex}/claim",
                                  headers={"Idempotency-Key": secrets.token_hex(16)})
             require(result.is_success, "Bounty already claimed or expired")
