@@ -22,7 +22,10 @@ def digest(data):
 
 
 def review(b):
-    require(b.get("simulated") and b["mode"] == "simulation" and b["status"] == "submitted",
+    # Funding mode is independent of the simulated GitHub submission.
+    local_review = b.get("mode") == "simulation" or (
+        b.get("mode") == "testnet" and b.get("escrow", {}).get("key") == "0x" + b["id"].zfill(64))
+    require(b.get("simulated") and local_review and b["status"] == "submitted",
             "A verified simulated submission is required")
     folder = ROOT / "evidence" / UUID(b["runId"]).hex
     source = (folder / "orders.py.txt").read_text(encoding="utf8")

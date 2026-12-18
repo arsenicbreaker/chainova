@@ -18,6 +18,7 @@ function reset(){
   active?.removeListener?.('chainChanged',refresh)
   active?.removeListener?.('disconnect',reset)
   active=null
+  window.dispatchEvent(new Event('chainova-wallet'))
   remember(null)
   ui('address').textContent=''
   ui('open').textContent=ui('title').textContent='Connect wallet'
@@ -40,6 +41,7 @@ async function refresh(){
     const {address,balance,wrongNetwork}=state
     const short=address.slice(0,6)+'…'+address.slice(-4)
     ui('address').textContent=address
+    window.dispatchEvent(new Event('chainova-wallet'))
     ui('switch').hidden=!wrongNetwork
     ui('refresh').hidden=!!wrongNetwork
     ui('open').textContent=wrongNetwork?'Switch network':short+' · '+(balance.length>12?'View':balance)+' USDC'

@@ -9,11 +9,30 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from backend import create_app
-from verification import WORKFLOW, decide
+from verification import WORKFLOW, decide, review
+from fastapi import HTTPException
+import difflib
 from web import LocalRepo
 
 
 class VerificationTests(unittest.TestCase):
+    def test_testnet_local_review(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("verification.ROOT", Path(tmp)):
+            run = "a"*32
+            folder = Path(tmp)/"evidence"/run
+            folder.mkdir(parents=True)
+            (Path(tmp)/"fixture").mkdir()
+            old = 'def sort_orders(orders):\n    return sorted(orders, key=lambda x: x["id"])\n'
+            new = old.replace('"id"', '"price"')
+            (Path(tmp)/"fixture/orders.py").write_text(old)
+            (folder/"orders.py.txt").write_text(new)
+            diff = "".join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),"a/orders.py","b/orders.py"))
+            b = dict(self.b, runId=run, mode="testnet", diff=diff, escrow={"key":"0x"+"b".zfill(64)})
+            self.assertEqual(review(b),new)
+            for change in [dict(simulated=False),dict(status="claimed"),dict(escrow={}),dict(diff="tampered")]:
+                with self.assertRaises(HTTPException):
+                    review(dict(b,**change))
+
     def setUp(self):
         self.b = dict(id="b", status="submitted", simulated=True, mode="simulation",
                       repo="demo/orders", number=1, branch="demo", actor="OpenMinion",

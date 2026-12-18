@@ -68,6 +68,7 @@ function verification(b) {
   const v = b.verification
   const last = b.ciHistory.at(-1)
   const reason = busy(b) ? 'Running Docker tests on the merge commit…'
+    : b.settlementProof ? 'Local checks passed. Evidence is frozen. See Base Sepolia escrow for settlement status.'
     : v.decision==='eligible' ? 'All required checks passed. The reward is illustrative and no funds will move.'
     : v.decision==='blocked' ? 'Reward held. Review the failed checks below.'
     : last ? 'Evidence incomplete. Check Docker and the local files, then rerun CI.'
@@ -78,7 +79,7 @@ function verification(b) {
     <small>LOCAL MERGE / ${esc(b.review.mergeSha)}</small>
     <div class="checks">${Object.entries(v.checks).map(([key,value])=>
       `<div>${esc(key)}<b class="${value}">${value}</b></div>`).join('')}</div>
-    <button class="btn ink" data-action="ci" ${busy(b)?'disabled':''}>${busy(b)?'Checking…':last?'Re-run local CI':'Run local CI'}</button>
+    ${b.settlementProof?'<a class="btn ink" href="#fund" id="show-fund">View settlement ↑</a>':`<button class="btn ink" data-action="ci" ${busy(b)?'disabled':''}>${busy(b)?'Checking…':last?'Re-run local CI':'Run local CI'}</button>`}
     <details><summary>Review evidence · ${b.ciHistory.length} CI attempts</summary>
     <p>Reviewed locally · ${date(b.review.reviewedAt)}</p>
     <small>Approved head / ${esc(b.review.approvedSha)}<br>Evidence SHA-256 / ${esc(v.evidenceHash)}</small>
@@ -183,6 +184,8 @@ async function render() {
     }
     document.title = 'Chainova · '+({escrow:'Escrow lab',agent:'Agent',log:'Activity',board:'Bounties',create:'Create bounty'})[page]
     root.innerHTML = single ? detail(data) : pages[page](data)
+    const jump=root.querySelector('#show-fund')
+    if(jump)jump.onclick=e=>{e.preventDefault();root.querySelector('#fund').scrollIntoView()}
     if (single ? watching(data) : !['create','escrow'].includes(id) && data.some(watching)) timer=setTimeout(render,1800)
     const labButtons = root.querySelectorAll('[data-lab]')
     for (const button of labButtons) button.onclick = async ()=>{

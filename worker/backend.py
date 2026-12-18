@@ -21,6 +21,19 @@ from solve import ROOT, Job, valid
 PREFIX = "/api/v1"
 
 
+def settlement_proof(b):
+    from verification import decide
+    if not (b.get("mode") == "testnet" and b.get("simulated") and b.get("status") == "submitted"
+            and b.get("review") and b.get("ciHistory") and not b.get("runningCI")
+            and b["escrow"]["key"] == "0x"+b["id"].zfill(64)):
+        return None
+    review = b["review"]
+    result = decide(b, review, b["ciHistory"][-1])
+    if result["decision"] != "eligible" or result != b.get("verification"):
+        return None
+    return dict(revision="0x"+review["headSha"].zfill(64), evidence="0x"+result["evidenceHash"])
+
+
 class Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -124,6 +137,8 @@ def create_app(github, db, keys, branch):
             b = find(con, bid)
             if request.headers.get("x-visitor") and request.headers["x-visitor"] != b.get("visitor"):
                 raise HTTPException(404, "Unknown bounty")
+            if b.get("escrow"):
+                b["settlementProof"] = settlement_proof(b)
             return b
 
     @app.post(PREFIX + "/bounties")
@@ -233,6 +248,7 @@ def create_app(github, db, keys, branch):
                     merge_local(b)
                 elif action == "ci":
                     require("review" in b, "Review the patch first")
+                    require(not settlement_proof(b), "Passing testnet evidence is frozen for settlement")
                     require(b.get("runningCI", 0) < time.time()-120, "CI already running")
                     b["verification"] = decide(b, b["review"])
                     b["runningCI"] = time.time()

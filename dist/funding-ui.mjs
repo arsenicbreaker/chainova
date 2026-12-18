@@ -43,7 +43,11 @@ export function fundingPanel(b){
     <small>Agent · ${(b.reward*.98).toFixed(2)} USDC after 2% fee</small><p>${b.escrow.agent}</p>
     <small>Escrow key · save for recovery</small><p>${b.escrow.key}</p>
     <a href="https://sepolia.basescan.org/address/${contract}" target="_blank" rel="noreferrer">Escrow contract ↗</a>
-    <p>Approval allows this contract to spend test USDC. Lock deposits the reward. Local review cannot release it. Unsubmitted funds are refundable after the deadline.</p>
+    ${b.settlementProof?`<h3>Testnet settlement</h3>
+    <p>Submit the reviewed revision before the deadline. The verifier must then confirm the local CI evidence. After submission, automatic timeout refunds are unavailable.</p>
+    <p>Release pays ${(b.reward*.98).toFixed(2)} test USDC to the agent and ${(b.reward*.02).toFixed(2)} to the treasury. Each step requires a separate signature.</p>
+    <details><summary>Review on-chain inputs</summary><p>Revision · ${b.settlementProof.revision}</p><p>Evidence · ${b.settlementProof.evidence}</p></details>`:
+    '<p>Approval allows this contract to spend test USDC. Lock deposits the reward. Unsubmitted funds are refundable after the deadline.</p>'}
     <strong role="status"></strong>
     <a id="proof" target="_blank" rel="noreferrer" hidden>View transaction ↗</a>
     <button class="btn ink" id="send-funds" hidden></button>
@@ -59,6 +63,7 @@ export function bindFunding(root,b,start,hosted){
   const proof=panel.querySelector('#proof')
   const storage='chainova.tx.'+b.id
   let pending
+  let signer
   try{pending=localStorage.getItem(storage)}catch{}
   async function run(action){
     send.hidden=true
@@ -68,6 +73,15 @@ export function bindFunding(root,b,start,hosted){
     try{
       note.textContent=action?'Check the request in your wallet…':'Reading Base Sepolia…'
       if(action){
+        if(['Submit','Verify','Release'].includes(action)){
+          const response=await fetch('/api/v1/bounties/'+b.id,{cache:'no-store'})
+          const fresh=await response.json()
+          if(!response.ok||fresh.settlementProof?.revision!==b.settlementProof.revision||
+            fresh.settlementProof?.evidence!==b.settlementProof.evidence||fresh.escrow.key!==b.escrow.key)
+            throw Error('Evidence changed. Reload this bounty.')
+          if((await p.request({method:'eth_accounts'}))[0]?.toLowerCase()!==signer)
+            throw Error('Account changed. Refresh escrow.')
+        }
         pending=await transact(p,b,action)
         try{localStorage.setItem(storage,pending)}catch{}
       }
@@ -90,13 +104,19 @@ export function bindFunding(root,b,start,hosted){
         updateBalance()
       }
       const next=await inspect(p,b)
+      signer=next.from
+      if(next.terminal){
+        root.querySelectorAll('.tag').forEach(tag=>tag.textContent=next.label)
+        note.textContent=next.label+' · '+b.reward+' test USDC · Base Sepolia'
+        return
+      }
       note.textContent=next.label+(next.until?' · Refund if unchanged after '+new Date(next.until*1000).toLocaleString():'')
       if(next.ready&&start){
         start.disabled=hosted&&!(await (await fetch('/local/model')).json()).enabled
         if(start.disabled)start.textContent='Agent temporarily unavailable'
       }
       if(next.action){
-        send.textContent=next.action+' '+b.reward+' test USDC'
+        send.textContent=({Submit:'1 · Submit revision',Verify:'2 · Verify CI evidence',Release:'3 · Release '+b.reward+' test USDC'})[next.action]||next.action+' '+b.reward+' test USDC'
         send.onclick=()=>run(next.action)
         send.hidden=false
       }
@@ -107,3 +127,8 @@ export function bindFunding(root,b,start,hosted){
   sync.onclick=()=>run()
   run()
 }
+
+window.addEventListener('chainova-wallet',()=>{
+  const button=document.querySelector('#sync-funds')
+  if(button&&!button.disabled)button.click()
+})
