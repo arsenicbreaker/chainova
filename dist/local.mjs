@@ -35,7 +35,7 @@ function badge(b) {
   return `<span class="tag ${s}">${({claimed:'Running',submitted:'Awaiting review',pending:'CI pending',eligible:'Eligible for payout',blocked:'Blocked',checking:'Checking CI',open:'Open',failed:'Failed',expired:'Expired'})[s]}</span>`
 }
 function board(rows) {
-  return `<section class="lead"><div><small>OPENMINION / LOCAL WORKSPACE</small><h1>Bounties</h1>
+  return `<section class="lead"><div><small>OPENMINION / LOCAL WORKSPACE</small><h1>Bounties</h1><p><a class="btn" href="#open">Open Bounty V2 · Multiple solvers →</a></p>
     <p>Run a coding agent on a sample issue and inspect its patch. GitHub is simulated.</p></div>
     <div class="visual" aria-hidden="true"><b></b><b></b><b></b><span class="face"><i></i><i></i></span></div></section>
     <div class="line"><h2>All bounties · ${rows.length}</h2><span>demo/orders &nbsp; / &nbsp; demo</span></div>
@@ -47,7 +47,7 @@ function create(rows) {
 
   const d = new Date(Date.now()+86400000)
   const deadline = new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
-  return back+`<h1>Create bounty</h1><div class="columns"><form class="panel" id="create">
+  return back+`<h1>Create bounty</h1><p><a class="btn" href="#open">Open Bounty V2 · Multiple solvers →</a></p><div class="columns"><form class="panel" id="create">
     <label>Demo issue<input readonly value="https://github.com/demo/orders/issues/1"></label>
     <label>Target branch<input readonly value="demo"></label>
     <label>Funding<select name="funding"><option value="demo">Simulation · no token transfer</option><option value="base">Base Sepolia · test USDC</option></select></label>
@@ -124,7 +124,7 @@ function agent(rows) {
 
 function activity(rows) {
   const runs = rows.filter(b=>b.runId).reverse()
-  return `<small>CHAINOVA / BASE SEPOLIA</small><h1>Activity</h1>
+  return `<small>CHAINOVA / BASE SEPOLIA</small><h1>Activity</h1><p><a class="btn" href="#open">Open Bounty V2 · Multiple solvers →</a></p>
     <section class="panel" id="tx-history"></section><h2>Your agent runs</h2>
     ${runs.map(b=>`<section class="panel">
       <div class="line"><a href="#${b.id}"><strong>Run ${esc(b.runId.slice(0,8))} ↗</strong></a>${badge(b)}</div>
@@ -138,7 +138,7 @@ function activity(rows) {
 
 function escrow(rows) {
   const options = rows.filter(b=>b.simulated && !b.runningCI && b.verification?.decision==='eligible')
-  return `<small>CHAINOVA / ESCROW</small><h1>Escrow lab</h1>
+  return `<small>CHAINOVA / ESCROW</small><h1>Escrow lab</h1><p><a class="btn" href="#open">Open Bounty V2 · Multiple solvers →</a></p>
     <section class="panel"><small>BASE SEPOLIA · 84532</small><h2>Testnet contract</h2>
     <p>Test USDC · 2% platform fee · Deployed at block 72,553,613</p>
     <p><a style="overflow-wrap:anywhere" target="_blank" rel="noopener noreferrer" href="https://sepolia.basescan.org/address/0x360199E70FC97331C6404E9074f1Ff67f1da887A">0x360199E70FC97331C6404E9074f1Ff67f1da887A ↗</a></p>
@@ -174,6 +174,13 @@ async function render() {
   const id = location.hash.slice(1) || 'board'
   error.hidden = true
   try {
+    if(id==='open'){
+      document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'))
+      document.querySelector('nav a[href$="#board"]').setAttribute('aria-current','page')
+      const page=await import('./open.mjs')
+      if(v===version)await page.mount(root)
+      return
+    }
     const single = /^[a-f0-9]{32}$/.test(id)
     const data = await request(single?api+'/'+id:api)
     if (v !== version) return

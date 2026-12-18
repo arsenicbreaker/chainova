@@ -1,0 +1,8 @@
+[Unit]
+Description=Update Open Bounty V2
+[Timer]
+OnActiveSec=2s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Index Chainova Open Bounty V2 on Base Sepolia
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/node %h/.local/share/chainova/current/escrow/index-open.mjs
+NoNewPrivileges=true
+UMask=0077
