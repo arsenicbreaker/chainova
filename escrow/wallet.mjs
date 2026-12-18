@@ -4,7 +4,7 @@ const options=new Map()
 function detect(){
   const found=options.size || window.ethereum?.request
   el('hint').textContent=found ? 'Wallet terdeteksi. Buka kunci ekstensi sebelum menghubungkan.' :
-    'Wallet belum terdeteksi. Salin http://127.0.0.1:8745/ ke Chrome atau Edge di komputer ini, di profil yang punya ekstensi wallet aktif.'
+    'Wallet belum terdeteksi. Buka '+location.origin+' di profil browser dengan ekstensi wallet aktif.'
   el('connect').textContent=found?'Hubungkan wallet':'Cek ulang wallet'
 }
 window.addEventListener('eip6963:announceProvider',({detail})=>{
@@ -76,6 +76,7 @@ async function connect(switchChain){
     artifact=await (await fetch('/artifact.json')).json()
     provider=new BrowserProvider(wallet)
     signer=await provider.getSigner()
+    if(artifact.verifier&&signer.address!==artifact.verifier)throw Error('Pilih wallet verifier '+artifact.verifier)
     const balance=await provider.getBalance(signer.address)
     el('account').textContent=signer.address+' · '+formatEther(balance)+' ETH uji'
     if(!balance) throw Error('Saldo ETH uji kosong.')
@@ -96,7 +97,8 @@ el('deploy').onclick=async()=>{
     const {gas,error}=await result.json()
     if(!result.ok||!gas) throw Error(error||'RPC tidak merespons.')
     const factory=new ContractFactory(artifact.abi,artifact.bytecode,signer)
-    const tx=await factory.getDeployTransaction(signer.address,signer.address)
+    const args=artifact.arbiter?[usdc,signer.address,signer.address,artifact.arbiter]:[signer.address,signer.address]
+    const tx=await factory.getDeployTransaction(...args)
     stage='Memeriksa akun'
     await network()
     const [account]=await wallet.request({method:'eth_accounts'})
@@ -114,6 +116,7 @@ el('deploy').onclick=async()=>{
     const receipt=await provider.waitForTransaction(hash,1,120000)
     if(!receipt?.contractAddress||receipt.status!==1) throw Error('Periksa status transaksi.')
     const instance=new Contract(receipt.contractAddress,artifact.abi,provider)
+    if(artifact.arbiter&&await instance.arbiter()!==artifact.arbiter)throw Error('Arbiter tidak cocok.')
     if(receipt.status!==1||await instance.token()!==usdc||await instance.verifier()!==signer.address||
        await instance.treasury()!==signer.address||await instance.FEE_BPS()!==200n) throw Error('Verifikasi kontrak gagal.')
     status('Kontrak terkonfirmasi dan parameter cocok.\n'+receipt.contractAddress)

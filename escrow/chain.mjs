@@ -8,9 +8,9 @@ const path = name => fileURLToPath(new URL(name, import.meta.url))
 const read = name => readFileSync(path(name), 'utf8')
 let compiled
 
-export function compile(){
+export function compile(file='MergeEscrow.sol'){
   const input = {
-    language:'Solidity', sources:{'MergeEscrow.sol':{content:read('MergeEscrow.sol')}},
+    language:'Solidity', sources:{[file]:{content:read(file)}},
     settings:{evmVersion:'shanghai',optimizer:{enabled:true,runs:200},
       outputSelection:{'*':{'*':['abi','evm.bytecode.object']}}}
   }
@@ -19,7 +19,7 @@ export function compile(){
   }))
   const errors = result.errors?.filter(x=>x.severity==='error')
   if(errors?.length) throw Error(errors.map(e=>e.formattedMessage).join('\n'))
-  return result.contracts['MergeEscrow.sol']
+  return result.contracts[file]
 }
 
 export async function sandbox(fn){
