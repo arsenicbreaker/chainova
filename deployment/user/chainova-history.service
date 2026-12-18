@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync Chainova Base Sepolia escrow events
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/chainova/current/.venv/bin/python %h/.local/share/chainova/current/worker/index_escrow.py
+NoNewPrivileges=true
+UMask=0077

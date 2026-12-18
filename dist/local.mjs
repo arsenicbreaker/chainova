@@ -1,3 +1,4 @@
+import {mountHistory} from './history.mjs'
 import {bindFunding,fundingPanel,setupForm,getTerms} from './funding-ui.mjs'
 const root = document.querySelector('#workspace')
 const error = document.querySelector('#error')
@@ -123,7 +124,8 @@ function agent(rows) {
 
 function activity(rows) {
   const runs = rows.filter(b=>b.runId).reverse()
-  return `<small>OPENMINION / LOCAL WORKSPACE</small><h1>Activity</h1>
+  return `<small>CHAINOVA / BASE SEPOLIA</small><h1>Activity</h1>
+    <section class="panel" id="tx-history"></section><h2>Your agent runs</h2>
     ${runs.map(b=>`<section class="panel">
       <div class="line"><a href="#${b.id}"><strong>Run ${esc(b.runId.slice(0,8))} ↗</strong></a>${badge(b)}</div>
       <h3><a href="#${b.id}">${title}</a></h3>
@@ -184,6 +186,9 @@ async function render() {
     }
     document.title = 'Chainova · '+({escrow:'Escrow lab',agent:'Agent',log:'Activity',board:'Bounties',create:'Create bounty'})[page]
     root.innerHTML = single ? detail(data) : pages[page](data)
+    if(single&&data.escrow)root.insertAdjacentHTML('beforeend','<section class="panel" id="tx-history"></section>')
+    const historyPanel=root.querySelector('#tx-history')
+    if(historyPanel)mountHistory(historyPanel,data.escrow?.key)
     const jump=root.querySelector('#show-fund')
     if(jump)jump.onclick=e=>{e.preventDefault();root.querySelector('#fund').scrollIntoView()}
     if (single ? watching(data) : !['create','escrow'].includes(id) && data.some(watching)) timer=setTimeout(render,1800)

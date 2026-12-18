@@ -1,4 +1,6 @@
 /docs/
+/dist/escrow-history.json
+/dist/escrow-history.tmp
 
 *.md
 !README.md

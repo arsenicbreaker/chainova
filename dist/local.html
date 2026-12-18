@@ -6,6 +6,11 @@
 <link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/wallet.css">
 <style>
+#tx-history .tx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--edge);padding:16px 0;font-size:14px}
+#tx-history .tx-row:hover{color:var(--a)}
+#tx-history .tx-row small{display:block;margin-top:5px;color:var(--mute);letter-spacing:0;font-size:12px}
+#tx-history .tx-row span:last-child{color:var(--a);text-align:right;margin-left:auto}
+#tx-history select{font:inherit;font-size:14px;border:1px solid var(--edge);background:white;border-radius:12px;padding:9px;max-width:48%}
 #workspace #payee[hidden],#workspace #fund [hidden]{display:none}
 #workspace #create select{display:block;width:100%;padding:12px;margin-top:6px;border:1px solid var(--edge);border-radius:12px;background:white;color:inherit;font-weight:500}
 #workspace #terms a{display:block;margin-top:12px}

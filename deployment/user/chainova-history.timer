@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh public escrow history
+
+[Timer]
+OnActiveSec=2s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target
